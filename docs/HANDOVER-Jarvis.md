@@ -22,6 +22,10 @@ A câmera elevada precisa mostrar caminhos sobrepostos, golpes e silhuetas. As [
 
 As quatro profissões são combatente, químico, engenheiro e médico de nanomáquinas. Combos propostos incluem difusão de frio, rede metálica com atração magnética e combinações entre profissões. Polvos amplificam calcificação e hienas usam simbiose bacteriana. Há interesse em metahumanos, plantas e algas, outras linhagens inteligentes e um mundo primitivo. Os detalhes de evolução e nomes de catálogo continuam abertos.
 
+## Loop confirmado em 01/01/2027
+
+Login → criação/seleção de personagem (quatro profissões) numa cena de casa → retorno ao último hub público → mercado/casa → incursão privada solo/grupo 1–4 → renda e recursos → pagar salários/contratar empregados NPC → melhor produção, qualidade, buffs e novas possibilidades. A casa é base de progressão econômica, não somente cosmética. Contratos, custos, frequência, ausência, progressão, slots e propriedade da casa ainda precisam de decisão de André; não implementar hipóteses como regras aprovadas. Catálogo público e estado privado de conta/personagem/casa/economia distintos.
+
 ## O que existe no código
 
 - UE 5.9 em C++. No Windows, Iniciar.bat chama a compilação. O cenário aparece no Play. A simulação independente passou localmente e no GitHub Actions no commit de referência. O editor e a arte final ainda precisam de validação.
