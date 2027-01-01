@@ -1,0 +1,72 @@
+# Conceito do produto — ARPG de Véspera
+
+**Direção confirmada por André em 01/01/2027.** Documento vivo de produto; o plano técnico e o backlog derivam dele. Nome comercial ainda em aberto. Véspera é a cidade, Cais de Âmbar é a primeira incursão. Steam é a distribuição pretendida; nenhuma data de lançamento anunciada.
+
+## 1. Visão e diferenciação
+
+Um **MMORPG de ação (MMO ARPG)** de ficção científica, com câmera elevada e referência de estrutura e leitura visual em Tree of Savior, mantendo a arte original do projeto. A experiência deve combinar um mundo persistente e social com incursões exploráveis, caminhos que se cruzam em diferentes alturas e combate de contato em que cada inimigo importa. Não copiar personagens, cenários, marcas, música ou outros ativos de referências.
+
+- **Combate:** poucos inimigos por encontro, inclusive os comuns com intenção legível, deslocamento necessário, impacto perceptível e possibilidade de reação. Desafios avançados reduzem janelas de resposta e variam padrões; não se resumem a vida inflada, enxames ou espera passiva.
+- **Exploração:** verticalidade, atalhos e novos acessos ao reencontrar áreas anteriores. Cada incursão tem identidade e estrutura inspirada em metroidvania.
+- **Mundo compartilhado:** o MMO é a visão de produto, não uma característica já implementada. Quantidade de jogadores, topologia de mundo, instâncias, regras de agrupamento, PvP e escala ainda precisam ser definidos.
+- **Identidade:** arte estilizada de desenho manual, tecnologia de 2061, iluminação de alto contraste, silhuetas e efeitos legíveis. Ações e recursos visuais devem permanecer reconhecíveis na câmera elevada.
+
+## 2. Mundo e narrativa
+
+Em 2061, a fusão nuclear aproxima a humanidade do nível I de Kardashev; realidades paralelas colapsam em regiões localizadas e entram em disputa. Robôs militares contêm as incursões no fronte, enquanto jogadores entram nas regiões para encerrá-las.
+
+A humanidade não sabe quantas realidades existem, nem conhece totalmente sua origem, habitantes ou intenções. Um mundo completo pode conter civilizações, animais domesticados, espécies companheiras, flora e ecossistemas próprios. Relatórios e classificações humanas são hipóteses, não verdades absolutas.
+
+As linhas de design incluem cefalópodes calcificadores, hienas com simbiose bacteriana, metahumanos, linhagens vegetais e algas, outras espécies inteligentes e mundos primitivos. A evolução, a ecologia e as relações entre elas serão detalhadas em sessões de design. Não antecipar revelações da narrativa no site ou em material público.
+
+## 3. Personagens e profissões
+
+Quatro profissões iniciais já discutidas: combatente, químico, engenheiro e médico de nanomáquinas. Devem ter identidades mecânicas distintas e combinações entre si, inclusive para exploração e controle de espaço. Os exemplos discutidos (efeitos de frio, redes metálicas, magnetismo, drones, armadilhas e nanomáquinas) são conceitos ficcionais de gameplay, sujeitos ao teste e ao balanceamento. O protótipo atual experimenta apenas a engenheira.
+
+Não foram definidos ainda: criação de personagem, raça/origem jogável, especializações, progressão, equipamentos, habilidades, composição dos grupos, economia e regras de aquisição. Essas decisões serão documentadas antes de expandir conteúdo.
+
+## 4. Jogo, site e database: uma fonte de verdade
+
+O site será parte do produto, não apenas uma landing page. O catálogo/enciclopédia deverá apresentar informações do jogo que também existem e são usadas no jogo. **Não manter duas fichas divergentes do mesmo item, profissão ou criatura.**
+
+Proposta de organização lógica (não é escolha de tecnologia, esquema físico ou implementação final):
+
+| Camada | Responsabilidade |
+|---|---|
+| Catálogo de conteúdo | Identidade estável, definições, relações, versões, traduções, referências a arte e regras de divulgação de conteúdo. Ex.: itens, profissões, habilidades, criaturas, regiões, incursões, recursos, receitas e missões; categorias finais dependem de design. |
+| Estado persistente dos jogadores | Personagens, inventários, progresso, relações sociais e transações quando essas regras forem definidas. Acesso autenticado, autoridade do servidor; não publicar esse banco no site. |
+| Operação do MMO | Sessões, instâncias, telemetria, moderação, auditoria, segurança e observabilidade. Dados operacionais e pessoais não pertencem à enciclopédia pública. |
+| Cliente Unreal | Apresentação, controles, animação, consulta de conteúdo e resposta ao estado autorizado pelo servidor. Catálogo/versionamento compatível com a build. |
+| Site | Apresentação do jogo, diário, enciclopédia/pesquisa, guias e página Steam quando disponível. Consultar apenas conteúdo público aprovado por interface própria. |
+
+### Fluxo conceitual dos dados
+
+```
+Autoria de conteúdo → revisão e validação → catálogo publicado versionado
+                                              ├─→ cliente/servidor do jogo
+                                              └─→ API/visão pública → site/enciclopédia
+
+Cliente do jogo ↔ serviços autorizados do MMO ↔ estado persistente privado
+```
+
+A fonte canônica pode ser mantida pelo fluxo de conteúdo do projeto, com publicação de versões coerentes para os consumidores; não exige que cada cliente consulte diretamente a mesma tabela em tempo real. API, cache, indexação de busca e tecnologia de armazenamento serão definidos depois com base nas necessidades. O site nunca deve conectar diretamente ao banco privado de jogadores. Separar material divulgado de conteúdo inédito, spoilers ou dados de administração. No MVP, demonstrar que uma alteração aprovada em uma definição aparece de maneira coerente no jogo e na enciclopédia, com identificação da versão. Não expor dados pessoais, credenciais ou detalhes de infraestrutura.
+
+## 5. Evolução do produto por evidência
+
+O projeto atual UE 5.9 é um **laboratório local de combate e percurso**, não ainda uma implementação multiplayer. Validar primeiro build e feel (#1, #3, #4, #11), em paralelo à prévia de site (#2). A seguir, antes de multiplicar mapas, validar um recorte multiplayer com autoridade do servidor, conexão, sincronização de combate e persistência mínima em ambiente de teste. Em paralelo evoluir o modelo de conteúdo e demonstrar uma definição compartilhada pela aplicação web e pelo jogo. O trecho vertical (#7) deverá representar essa direção; o escopo exato depende dos resultados e das decisões de André. Steam Playtest, demo, operação e lançamento são marcos posteriores, não promessas de data.
+
+## 6. Decisões a modelar com André
+
+1. **Loop central:** o que um jogador faz nos primeiros 10–30 minutos, como ganha progresso, retorna ao mundo e inicia outra incursão? Qual papel da cidade/fronte?
+2. **Estrutura do MMO:** mundo aberto, zonas compartilhadas, instâncias individuais/em grupo, densidade social e cooperação; escala alvo inicial.
+3. **Sistemas de personagem:** profissões/especializações, atributos, habilidades e seus combos; progressão horizontal/vertical.
+4. **Conteúdo:** taxonomia de criaturas, ecossistemas, itens, regiões, missões, exploração; regras de divulgação e localização PT-BR/EN.
+5. **Economia e serviços:** recursos, loot, crafting, moedas, comércio, limites e prevenção de abuso; distinguir dados públicos e privados.
+6. **Arquitetura e operação:** escolher tecnologias e interfaces a partir desses requisitos; autoridade, persistência, rede, testes de carga, recuperação, segurança, custos e suporte.
+7. **Produto/Steam:** nome, escopo de lançamento, monetização, preço, classificação, idiomas, acessibilidade e distribuição; decisões dependentes de validação e aprovação.
+
+## 7. Organização entre agentes
+
+GitHub é a fonte central de decisões e execução. Jarvis coordena e mantém o conceito/backlog; André aprova direção, escopo e integração. Codex e Claude implementam e revisam tarefas reservadas em branches independentes, com critérios de aceite, evidências e PR. Nenhuma sessão é disparada automaticamente por uma issue. Preservar o trabalho atual em site, protótipo e ativos; qualquer mudança de contrato deve ser discutida antes de implementar.
+
+Ver [plano](PLANO.md), [contrato de trabalho](../AGENTS.md), [handover](HANDOVER-Jarvis.md) e [fila](https://github.com/andretinchant/mmo-arpg/issues).
