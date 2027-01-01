@@ -65,11 +65,16 @@ Não foram encontradas linhas `Fatal error` ou `LogWindows: Error`. O encerramen
 
 A suíte GCC/C++20 não foi executada nesta máquina Windows (GCC não localizado nos caminhos usuais; não instalar ferramenta para essa documentação). O [CI de simulação da revisão base](https://github.com/andretinchant/mmo-arpg/actions/runs/53209679217) passou. A suíte sintética não comprova a apresentação Unreal.
 
+## Teste manual de André
+
+Às 19h37 BRT, André relatou ter jogado o primeiro trecho, derrotado os polvos comuns e depois derrotado o chefe polvo. Isso confirma o percurso legado jogado pelo usuário até o chefe, como relato manual (sem captura ou métricas de combate). Não confirma fechamento da eclusa, HUD específico, modo T ou troca de ritmos. O playtest de duelo da #3 continua pendente.
+
 ## Aceite ainda pendente
 
 - [x] Build limpo Win64 Development Editor no Windows com UE 5.9.
 - [x] Inicializar a partir do Iniciar.bat, carregar Entry em CaisMode e registrar encerramento normal.
-- [ ] André ou agente local: confirmar na tela o cais e HUD; pressionar **T** (duelo), **1**, **2**, **3** (ritmos, individualmente), **R** (reinício), **T** (retorno ao cais) e **Alt+F4** (fechar). Após cada tecla conferir o HUD e a cena; não deduzir sucesso só pelo log.
+- [x] Relato manual de André: percurso legado até derrotar o chefe.
+- [ ] André ou agente local: confirmar HUD específico; pressionar **T** (duelo), **1**, **2**, **3** (ritmos, individualmente), **R** (reinício), **T** (retorno ao cais) e **Alt+F4** (fechar). Após cada tecla conferir o HUD e a cena; não deduzir sucesso só pelo log.
 - [ ] Anexar captura só da janela do jogo, sem dados pessoais, e anotar qualquer falha de controle/visualização.
 - [ ] Revisão e aprovação antes de merge. Não marcar #1 concluída antes do aceite visual.
 
