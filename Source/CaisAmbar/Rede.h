@@ -31,15 +31,15 @@ struct Retrato {
 class Instancia {
 public:
  // folga: o golpe só é decidido para cada herói quando chega o comando que ele deu vendo o impacto.
- Instancia(uint32_t numero,int ritmo,std::vector<uint32_t> contas,bool usaFolga)
- :id(numero),folga(usaFolga),membros(contas),luta(ritmo,int(contas.size())),vagas(contas.size()){}
+ Instancia(uint32_t numero,int ritmo,std::vector<uint32_t> personagens,bool usaFolga)
+ :id(numero),folga(usaFolga),membros(personagens),luta(ritmo,int(personagens.size())),vagas(personagens.size()){}
 
- int vaga(uint32_t conta)const{
-  for(size_t i=0;i<membros.size();i++)if(membros[i]==conta)return int(i);
+ int vaga(uint32_t personagem)const{
+  for(size_t i=0;i<membros.size();i++)if(membros[i]==personagem)return int(i);
   return -1;
  }
- bool recebe(uint32_t conta,const Pacote& p){
-  const int i=vaga(conta);
+ bool recebe(uint32_t personagem,const Pacote& p){
+  const int i=vaga(personagem);
   if(i<0||p.instancia!=id||p.comandos.size()>size_t(Redundancia))return false;
   for(const Comando& c:p.comandos)if(!std::isfinite(c.mover.x)||!std::isfinite(c.mover.y)||c.visto>tique)return false;
   auto& v=vagas[size_t(i)];
@@ -60,8 +60,8 @@ public:
   if(age&&!resolvendo&&luta.inimigo(Dt,g)){golpe=g;golpe.tique=tique;resolvendo=true;acertou=false;falta.assign(vagas.size(),true);}
   if(resolvendo)resolve();
  }
- Retrato retrato(uint32_t conta)const{
-  const size_t i=size_t(vaga(conta));
+ Retrato retrato(uint32_t personagem)const{
+  const size_t i=size_t(vaga(personagem));
   Retrato r;
   r.instancia=id;r.tique=tique;r.confirmado=vagas[i].feito;r.eu=luta.herois[i];
   for(size_t j=0;j<luta.herois.size();j++)if(j!=i){auto& h=luta.herois[j];r.outros.push_back({h.p,h.dir,h.hp,h.swing,h.dash});}
@@ -110,24 +110,25 @@ private:
  std::vector<bool> falta;
 };
 
-// Cria e guarda instâncias. Uma conta participa de no máximo uma por vez.
+// Cria e guarda instâncias. Um personagem participa de no máximo uma por vez.
 class Servidor {
 public:
- uint32_t cria(int ritmo,const std::vector<uint32_t>& contas,bool folga=true){
-  if(contas.empty()||contas.size()>size_t(MaxJogadores)||ritmo<1||ritmo>3)return 0;
-  for(size_t i=0;i<contas.size();i++){
-   if(onde.count(contas[i]))return 0;
-   for(size_t j=0;j<i;j++)if(contas[j]==contas[i])return 0;
+ uint32_t cria(int ritmo,const std::vector<uint32_t>& personagens,bool folga=true){
+  if(personagens.empty()||personagens.size()>size_t(MaxJogadores)||ritmo<1||ritmo>3)return 0;
+  for(size_t i=0;i<personagens.size();i++){
+   if(onde.count(personagens[i]))return 0;
+   for(size_t j=0;j<i;j++)if(personagens[j]==personagens[i])return 0;
   }
   const uint32_t id=++ultima;
-  instancias.emplace(id,Instancia(id,ritmo,contas,folga));
-  for(uint32_t c:contas)onde[c]=id;
+  instancias.emplace(id,Instancia(id,ritmo,personagens,folga));
+  for(uint32_t c:personagens)onde[c]=id;
   return id;
  }
- // conta vem da sessão validada por quem integra, nunca do conteúdo do pacote.
- bool recebe(uint32_t conta,const Pacote& p){
-  const auto o=onde.find(conta);
-  return o!=onde.end()&&o->second==p.instancia&&instancias.at(o->second).recebe(conta,p);
+ // personagem vem da sessão validada por quem integra, nunca do conteúdo do pacote. Conta, guilda pessoal
+ // e party são entidades próprias e ficam fora daqui: a vaga é só do personagem admitido.
+ bool recebe(uint32_t personagem,const Pacote& p){
+  const auto o=onde.find(personagem);
+  return o!=onde.end()&&o->second==p.instancia&&instancias.at(o->second).recebe(personagem,p);
  }
  void avanca(){for(auto& i:instancias)i.second.avanca();}
  void encerra(uint32_t id){

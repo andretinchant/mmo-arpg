@@ -46,15 +46,15 @@ struct Robo {
  }
 };
 
-struct Ponta {uint32_t conta;Cliente cliente;Fio<Pacote> sobe;Fio<Retrato> desce;};
+struct Ponta {uint32_t personagem;Cliente cliente;Fio<Pacote> sobe;Fio<Retrato> desce;};
 struct Partida {
  Servidor servidor;uint32_t id=0;Sorte sorte;Rota rota;
  std::vector<std::unique_ptr<Ponta>> pontas;
- Partida(int ritmo,std::vector<uint32_t> contas,Rota r,bool folga,uint32_t semente):sorte{semente},rota(r){
-  id=servidor.cria(ritmo,contas,folga);assert(id);
+ Partida(int ritmo,std::vector<uint32_t> personagens,Rota r,bool folga,uint32_t semente):sorte{semente},rota(r){
+  id=servidor.cria(ritmo,personagens,folga);assert(id);
   // Sem variação nem atraso a tela mostra o retrato mais novo.
-  for(uint32_t c:contas)pontas.push_back(std::make_unique<Ponta>(Ponta{c,Cliente(id,r.variacao?r.variacao+1:0),{},{}}));
-  for(auto& p:pontas){p->cliente.recebe(luta().retrato(p->conta));p->cliente.atualizaTela();}
+  for(uint32_t c:personagens)pontas.push_back(std::make_unique<Ponta>(Ponta{c,Cliente(id,r.variacao?r.variacao+1:0),{},{}}));
+  for(auto& p:pontas){p->cliente.recebe(luta().retrato(p->personagem));p->cliente.atualizaTela();}
  }
  const Instancia& luta()const{return *servidor.instancia(id);}
  template<class F> void tique(F decide){
@@ -64,9 +64,9 @@ struct Partida {
    p->cliente.atualizaTela();
    p->sobe.envia(agora,rota.ida,rota,sorte,p->cliente.comanda(decide(*p)));
   }
-  for(auto& p:pontas)p->sobe.entrega(agora,[&](const Pacote& x){servidor.recebe(p->conta,x);});
+  for(auto& p:pontas)p->sobe.entrega(agora,[&](const Pacote& x){servidor.recebe(p->personagem,x);});
   servidor.avanca();
-  for(auto& p:pontas)p->desce.envia(luta().agora(),rota.volta,rota,sorte,luta().retrato(p->conta));
+  for(auto& p:pontas)p->desce.envia(luta().agora(),rota.volta,rota,sorte,luta().retrato(p->personagem));
  }
 };
 
@@ -194,10 +194,10 @@ void instancias(){
 
 struct Medida {bool venceu;int recebidos;double tempo;int correcoes;double maior;};
 Medida joga(int ritmo,int jogadores,Rota r,bool folga,double reacao,uint32_t semente){
- std::vector<uint32_t> contas;for(int i=0;i<jogadores;i++)contas.push_back(uint32_t(i+1));
- Partida a(ritmo,contas,r,folga,semente);
+ std::vector<uint32_t> personagens;for(int i=0;i<jogadores;i++)personagens.push_back(uint32_t(i+1));
+ Partida a(ritmo,personagens,r,folga,semente);
  while(!a.luta().estado().encerrada()&&a.luta().agora()<60*90)
-  a.tique([&](Ponta& p){return Robo{reacao,p.conta%2?1:-1}.decide(p.cliente.visto(),p.cliente.heroi());});
+  a.tique([&](Ponta& p){return Robo{reacao,p.personagem%2?1:-1}.decide(p.cliente.visto(),p.cliente.heroi());});
  Medida m{a.luta().estado().venceu,0,a.luta().estado().tempo,0,0};
  for(auto& h:a.luta().estado().herois)m.recebidos+=h.recebidos;
  for(auto& p:a.pontas){m.correcoes+=p->cliente.correcoes;m.maior=std::max(m.maior,p->cliente.maiorCorrecao);}
