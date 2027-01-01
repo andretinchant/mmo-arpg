@@ -1,0 +1,203 @@
+#pragma once
+#include <cmath>
+#include <algorithm>
+#include <array>
+
+namespace Porto {
+struct P {
+ double x=0,y=0;
+ P operator+(P b) const{return {x+b.x,y+b.y};}
+ P operator-(P b) const{return {x-b.x,y-b.y};}
+ P operator*(double k) const{return {x*k,y*k};}
+ double len() const{return std::sqrt(x*x+y*y);}
+ P unit() const{return (*this)*(1/std::max(.001,len()));}
+};
+struct Rect {
+ double l,b,r,t;
+ int floor;
+ bool has(P p,double pad=0)const{return p.x>=l-pad&&p.x<=r+pad&&p.y>=b-pad&&p.y<=t+pad;}
+ P center() const{return {(l+r)/2,(b+t)/2};}
+};
+inline constexpr Rect decks[]={
+ {0,0,14,13,0},{14,4,34,10,0},{34,0,48,16,0},
+ {34,12,48,26,1},{20,20,34,26,1},{20,4,27,20,1},
+ {0,10,16,28,2}
+};
+inline constexpr P east{41,14},west{7,11.8},coil{23.5,7},seal{8,25};
+struct Guard {
+ P p;
+ int floor,hp,full;
+ double wind=0,cool=.65,stun=0,net=0,hit=0;
+ P aim{};
+ bool boss()const{return full>100;}
+};
+struct Input {
+ P move{};
+ bool use=false,attack=false,roll=false,net=false,pull=false;
+};
+enum class Action {None,Up,Down,Locked,Take,Jump,Close,Clear};
+struct Game {
+ P p{6,5},dir{1,0},dashDir{};
+ int floor=0,dest=0,hp=100,kills=0;
+ double height=0,travel=0,duration=0,swing=0,dash=0,rollCD=0,netCD=0,pullCD=0,inv=0,hurt=0,wave=0,freeze=0;
+ int tier=0,attempts=0,avoided=0,blocks=0;
+ double timer=0,opening=0,shield=0;
+ bool sweep=false;
+ double signal()const{return (tier==1?1.45:tier==2?1.05:.78)+(sweep?.15:0.);}
+ double radius()const{return sweep?3.4:1.65;}
+ void start(int level){
+  *this=Game{};
+  tier=level;
+  if(!tier)return;
+  floor=2;height=12;p={8,15};dir={0,1};
+  for(auto& e:enemies)e.hp=0;
+  enemies[0]=Guard{{8,21},2,80,80};
+ }
+ bool module=false,won=false,drop=false;
+ std::array<Guard,7> enemies{{
+  {{18,7},0,60,60},{{36,6},0,80,80},{{44,9},0,60,60},
+  {{38,22},1,80,80},{{24,17},1,80,80},{{23,6},0,60,60},{{8,22},2,300,300}
+ }};
+ static bool valid(P u,int f){
+  for(P d: {P{.32,.32},P{-.32,.32},P{.32,-.32},P{-.32,-.32}}){
+   bool ok=false;
+   for(auto a:decks) if(a.floor==f&&a.has(u+d)) ok=true;
+   if(!ok)return false;
+  }
+  return true;
+ }
+ static void move(P& u,P d,int f){
+  if(valid({u.x+d.x,u.y},f))u.x+=d.x;
+  if(valid({u.x,u.y+d.y},f))u.y+=d.y;
+ }
+ bool nearPoint(P u)const{return (p-u).len()<2;}
+ Action action()const{
+  if(tier||travel>0||won||hp<=0)return Action::None;
+  if(floor!=2&&nearPoint(east))return floor?Action::Down:Action::Up;
+  if(floor!=1&&nearPoint(west))return floor?Action::Down:(module?Action::Up:Action::Locked);
+  if(floor==1&&nearPoint(coil))return module?Action::Jump:Action::Take;
+  if(floor==2&&nearPoint(seal))return enemies.back().hp>0?Action::Clear:Action::Close;
+  return Action::None;
+ }
+ P goal()const{
+  if(floor==2)return seal;
+  if(floor==1)return p.y<19&&p.x>33?P{40,23}:(p.x>27?P{24,23}:coil);
+  if(module)return p.x>34?P{36,7}:(p.x>14?P{10,7}:west);
+  return p.x<14?P{16,7}:(p.x<34?P{38,7}:east);
+ }
+ void strike(Guard& g,int damage,P push){
+  g.hp-=damage; if(g.hp<=0)++kills;
+  g.hit=.16;g.stun=g.boss()?.09:.28;
+  if(!g.boss())g.wind=0;
+  move(g.p,push*(g.boss()?.18:1),floor);
+ }
+ // Training encounter: a landed attack costs the guard its opportunity to expose itself.
+ void duel(double dt,Input in){
+  timer+=dt;
+  auto& e=enemies[0];
+  for(double* t:{&e.cool,&e.hit,&e.net,&opening,&shield})*t=std::max(0.,*t-dt);
+  if(in.move.len()>.05)dir=in.move.unit();
+  if(in.roll&&rollCD==0){dash=.19;rollCD=1.1;inv=.32;dashDir=dir;}
+  move(p,dash>0?dashDir*(dt*16):in.move.unit()*(dt*5.7),floor);
+  P v=p-e.p;
+  if(in.net&&netCD==0&&v.len()<9){e.net=1.65;netCD=4;}
+  if(in.attack&&swing==0&&dash==0){
+   swing=.38;
+   if(v.len()<=2.7){
+    dir=(e.p-p).unit();
+    if(opening>0){
+     opening=0;strike(e,20,dir*.55);freeze=.055;
+     if(e.hp<=0){won=true;return;}
+    }else{++blocks;shield=.22;}
+   }
+  }
+  if(e.wind>0){
+   e.wind=std::max(0.,e.wind-dt);
+   if(e.wind==0){
+    if(inv<=0&&(p-e.aim).len()<=radius()){
+     hp=std::max(0,hp-25);hurt=.25;inv=.42;move(p,v.unit()*.9,2);
+    }else{++avoided;opening=tier==1?1.65:tier==2?1.32:1.12;}
+    e.cool=opening+.54;
+   }
+  }else if(e.cool==0&&v.len()<2.48){
+   sweep=(attempts++%2)==1;e.aim=sweep?e.p:p;e.wind=signal();
+  }else if(e.cool==0&&e.net==0&&v.len()>=2.48){
+   move(e.p,v.unit()*(dt*3.4),2);
+  }
+ }
+ void tick(double dt,Input in){
+  if(hp<=0||won)return;
+  if(freeze>0){freeze-=dt;return;}
+  auto decay=[dt](double& v){v=std::max(0.,v-dt);};
+  for(double* v:{&swing,&dash,&rollCD,&netCD,&pullCD,&inv,&hurt,&wave})decay(*v);
+  if(tier){duel(dt,in);return;}
+  if(travel>0){
+   decay(travel);
+   double a=1-travel/duration;
+   height=6*(floor+(dest-floor)*(drop?a*a:a*a*(3-2*a)));
+   if(travel==0){
+    floor=dest; inv=.65;
+    if(drop){wave=.45;for(auto& g:enemies)if(g.floor==floor&&g.hp>0&&(g.p-p).len()<5)strike(g,90,(g.p-p).unit());}
+    drop=false;
+   }
+   return;
+  }
+  if(in.use){
+   Action a=action();
+   if(a==Action::Close){won=true;return;}
+   if(a==Action::Take){module=true;hp=100;wave=.45;}
+   if(a==Action::Jump||a==Action::Up||a==Action::Down){
+    drop=a==Action::Jump;
+    if(drop)p=coil;
+    else p=nearPoint(east)?east:west;
+    dest=(drop||floor)?0:(nearPoint(east)?1:2);
+    travel=duration=drop?.48:(1+.35*std::abs(dest-floor));
+    dash=0;return;
+   }
+  }
+  if(in.move.len()>.05)dir=in.move.unit();
+  if(in.roll&&rollCD==0){dash=.19;rollCD=1.1;inv=.32;dashDir=dir;}
+  move(p,dash>0?dashDir*(dt*16):in.move.unit()*(dt*5.7),floor);
+  Guard* closest=nullptr;double best=9;
+  for(auto& g:enemies)if(g.floor==floor&&g.hp>0&&(g.p-p).len()<best){closest=&g;best=(g.p-p).len();}
+  if(in.net&&netCD==0&&closest){closest->net=3;netCD=4;dir=(closest->p-p).unit();}
+  if(in.pull&&module&&pullCD==0){
+   wave=.4;pullCD=3;
+   for(auto& g:enemies)if(g.floor==floor&&g.hp>0&&g.net>0&&(g.p-p).len()<9){
+    P v=(p-g.p).unit();move(g.p,v*std::max(0.,(p-g.p).len()-1.4),floor);
+    strike(g,55,{});g.net=0;
+   }
+  }
+  if(in.attack&&swing==0&&dash==0){
+   swing=.38;
+   if(closest&&best<3.2)dir=(closest->p-p).unit();
+   for(auto& g:enemies)if(g.floor==floor&&g.hp>0){
+    P d=g.p-p;
+    if(d.len()<(g.boss()?3.3:2.7)&&d.x*dir.x+d.y*dir.y>-.2){
+     strike(g,25,d.unit()*.55);freeze=.045;
+    }
+   }
+  }
+  for(auto& g:enemies){
+   if(g.hp<=0)continue;
+   decay(g.hit);decay(g.cool);decay(g.stun);decay(g.net);
+   if(g.floor!=floor){g.wind=0;continue;}
+   if(g.stun>0)continue;
+   P v=p-g.p;
+   if(g.wind>0){
+    decay(g.wind);
+    if(g.wind==0){
+     if(inv==0&&(p-g.aim).len()<(g.boss()?2.8:1.55)){
+      hp=std::max(0,hp-(g.boss()?24:12));hurt=.27;inv=.65;move(p,v.unit()*.8,floor);
+     }
+     g.cool=g.boss()?.62:1.;
+    }
+   }else if(v.len()<(g.boss()?3.:1.9)&&g.cool==0){
+    g.wind=g.boss()?.86:.65;g.aim=p;
+   }else if(v.len()>1.45&&v.len()<(g.boss()?17.:8.)&&g.net==0){
+    move(g.p,v.unit()*(dt*(g.boss()?3.1:2.35)),floor);
+   }
+  }
+ }
+};
+}

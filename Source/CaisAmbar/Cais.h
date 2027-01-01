@@ -1,0 +1,51 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/HUD.h"
+#include "Porto.h"
+#include "Cais.generated.h"
+
+class UCameraComponent;
+class UStaticMeshComponent;
+
+UCLASS()
+class ACaisMode : public AGameModeBase
+{
+ GENERATED_BODY()
+public:
+ ACaisMode();
+};
+
+UCLASS()
+class ACaisPawn : public APawn
+{
+ GENERATED_BODY()
+public:
+ ACaisPawn();
+ virtual void BeginPlay() override;
+ virtual void Tick(float DeltaSeconds) override;
+ Porto::Game G;
+ float Clock=0;
+ bool Paused=false;
+ bool ShowMap=false;
+private:
+ UPROPERTY() TObjectPtr<UCameraComponent> Cam;
+ UPROPERTY() TArray<TObjectPtr<UStaticMesh>> Shapes;
+ UPROPERTY() TMap<FString,TObjectPtr<UMaterialInterface>> Paint;
+ USceneComponent *Hero=nullptr,*Hammer=nullptr,*Drone=nullptr,*Pulse=nullptr,*Core=nullptr,*Diamond=nullptr;
+ USceneComponent *Levels[3]{},*Lifts[2]{},*Foes[7]{},*Nets[7]{},*Warnings[7]{};
+ USceneComponent* Group(USceneComponent* Parent);
+ UStaticMeshComponent* Part(USceneComponent* Parent,int Kind,FVector Position,FVector Size,const TCHAR* Hex,FRotator Rot=FRotator::ZeroRotator);
+ void BuildPort();
+ void BuildCast();
+ void Refresh(float Dt);
+};
+
+UCLASS()
+class ACaisHUD : public AHUD
+{
+ GENERATED_BODY()
+public:
+ virtual void DrawHUD() override;
+};

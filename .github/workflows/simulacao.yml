@@ -1,0 +1,11 @@
+name: Simulação de combate e percurso
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  simulation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar e testar C++ independente da engine
+        run: bash tools/test.sh

@@ -1,0 +1,1 @@
+Leia AGENTS.md e docs/PLANO.md. Use a fila compartilhada. Para a primeira sessão local no Unreal, priorize UE-01. Para uma sessão web independente, priorize WEB-01. Se necessário use clones diferentes. Termine com PR e instruções de validação. Não publique o site ou a build.

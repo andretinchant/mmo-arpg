@@ -1,0 +1,362 @@
+#include "Cais.h"
+#include "Camera/CameraComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/SceneComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "Engine/DirectionalLight.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "GameFramework/PlayerController.h"
+#include "UObject/ConstructorHelpers.h"
+#include "InputCoreTypes.h"
+
+IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl,CaisAmbar,"CaisAmbar");
+namespace {
+FVector Loc(Porto::P P,double H=0){return FVector(P.y*100,P.x*100,H*100);}
+FLinearColor Tint(const TCHAR* Code){return FLinearColor::FromSRGBColor(FColor::FromHex(FString(Code)));}
+constexpr auto Steel=TEXT("36475B"), Dark=TEXT("172336"),Gold=TEXT("FFAB38"),Mint=TEXT("45FFE4"),Ivory=TEXT("FFE3B8"),Red=TEXT("F3442C");
+}
+ACaisMode::ACaisMode(){DefaultPawnClass=ACaisPawn::StaticClass();HUDClass=ACaisHUD::StaticClass();}
+ACaisPawn::ACaisPawn(){
+ PrimaryActorTick.bCanEverTick=true;
+ SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Origin")));
+ Cam=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
+ Cam->SetupAttachment(RootComponent);
+ Cam->SetFieldOfView(36);
+ Cam->SetRelativeRotation(FRotator(-56,0,0));
+ Cam->PostProcessSettings.bOverride_VignetteIntensity=true;
+ Cam->PostProcessSettings.VignetteIntensity=.38f;
+ static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
+ static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+ static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+ Shapes.Add(Cube.Object);Shapes.Add(Sphere.Object);Shapes.Add(Cylinder.Object);
+}
+USceneComponent* ACaisPawn::Group(USceneComponent* Parent){
+ auto* N=NewObject<USceneComponent>(this);
+ N->SetupAttachment(Parent);N->RegisterComponent();return N;
+}
+UStaticMeshComponent* ACaisPawn::Part(USceneComponent* Parent,int Kind,FVector Position,FVector Size,const TCHAR* Hex,FRotator Rot){
+ auto* C=NewObject<UStaticMeshComponent>(this);
+ C->SetupAttachment(Parent);C->SetStaticMesh(Shapes[Kind]);
+ C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+ C->SetCanEverAffectNavigation(false);
+ C->SetRelativeLocationAndRotation(Position,Rot);C->SetRelativeScale3D(Size/100.);
+ FString Key(Hex);
+ if(!Paint.Contains(Key)){
+  if(auto* Base=Shapes[0]->GetMaterial(0)){
+   auto* Mat=UMaterialInstanceDynamic::Create(Base,this);
+   Mat->SetVectorParameterValue(TEXT("Color"),Tint(Hex));Paint.Add(Key,Mat);
+  }
+ }
+ if(Paint.Contains(Key))C->SetMaterial(0,Paint[Key]);
+ C->RegisterComponent();return C;
+}
+void ACaisPawn::BeginPlay(){
+ Super::BeginPlay();
+ SetActorLocationAndRotation(FVector::ZeroVector,FRotator::ZeroRotator);
+ auto* Sun=GetWorld()->SpawnActor<ADirectionalLight>();
+ auto* Key=CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent());
+ Key->SetMobility(EComponentMobility::Movable);Key->SetIntensity(5.f);
+ Key->SetLightColor(FLinearColor(1.f,.85f,.68f));Sun->SetActorRotation(FRotator(-48,-42,0));
+ auto* Fill=GetWorld()->SpawnActor<ADirectionalLight>();
+ auto* Rim=CastChecked<UDirectionalLightComponent>(Fill->GetLightComponent());
+ Rim->SetMobility(EComponentMobility::Movable);Rim->SetCastShadows(false);
+ Rim->SetIntensity(2.8f);Rim->SetLightColor(FLinearColor(.42f,.78f,1.f));Fill->SetActorRotation(FRotator(-32,145,0));
+ BuildPort();BuildCast();Refresh(0);
+}
+void ACaisPawn::BuildPort(){
+ using namespace Porto;
+ auto* Root=GetRootComponent();
+ for(int I=0;I<3;++I){Levels[I]=Group(Root);Levels[I]->SetRelativeLocation(FVector(0,0,I*600));}
+ Part(Root,0,{1400,2400,-235},{18000,18000,100},TEXT("0E4354"));
+ FRandomStream Rng(2061);
+ for(int I=0;I<340;I++)Part(Root,0,{Rng.FRandRange(-1000,4400),Rng.FRandRange(-1700,6500),-184},{6,Rng.FRandRange(35,215),2},I%5?TEXT("166074"):TEXT("39969D"));
+ for(auto A:decks){
+  auto* N=Levels[A.floor];
+  double W=(A.r-A.l)*100,D=(A.t-A.b)*100;
+  auto Mid=Loc(A.center());
+  Part(N,0,Mid-FVector(0,0,46),{D,W,84},Dark);
+  for(double X=A.l;X<A.r;X+=2)for(double Y=A.b;Y<A.t;Y+=2){
+   double DX=FMath::Min(2.,A.r-X),DY=FMath::Min(2.,A.t-Y);
+   Part(N,0,Loc({X+DX/2,Y+DY/2},-.05),{DY*100-2,DX*100-2,10},
+    A.floor==2?TEXT("927E74"):(Rng.RandRange(0,3)?TEXT("52667B"):TEXT("485C70")));
+  }
+  for(int S:{-1,1}){
+   Part(N,0,Mid+FVector(S*(D/2-10),0,1),{10,W,2},A.floor==1?Gold:Mint);
+   Part(N,0,Mid+FVector(0,S*(W/2-10),1),{D,10,2},A.floor==1?Gold:Mint);
+   for(int T:{-1,1}){
+    FVector V=Mid+FVector(S*(D/2-32),T*(W/2-32),0);
+    Part(N,2,V-FVector(0,0,115+A.floor*300),{52,52,230.+A.floor*600},Steel);
+    Part(N,2,V+FVector(0,0,26),{26,26,52},Dark);
+    Part(N,2,V+FVector(0,0,57),{20,20,15},Gold);
+   }
+  }
+ }
+ for(int I=0;I<2;I++){
+  auto P=I?west:east;
+  auto* L=Lifts[I]=Group(Root);L->SetRelativeLocation(Loc(P));
+  Part(L,2,{0,0,3},{265,265,5},Gold);
+  Part(L,2,{0,0,7},{230,230,5},Dark);
+  for(int S:{-1,1}){
+   Part(L,0,{0,S*90.,11},{135,10,4},Mint);
+   Part(Root,0,Loc(P)+FVector(0,S*153.,I?610:310),{28,24,I?1220.:620.},Steel);
+   Part(Root,0,Loc(P)+FVector(-15,S*153.,I?610:310),{4,10,I?1220.:620.},Gold);
+   Part(L,0,{0,S*22.,11},{65,12,4},Gold,FRotator(0,S*45.,0));
+  }
+ }
+ for(int I=0;I<15;I++){
+  Part(Levels[0],0,Loc({14.6+1.3*I,7},.02),{12,67,3},Ivory);
+ }
+ // Bonde e sentinelas do fronte.
+ auto* Low=Levels[0];
+ Part(Low,0,{460,-180,70},{1200,285,320},Ivory);
+ Part(Low,0,{460,-180,238},{1150,260,28},Red);
+ for(int I=0;I<9;I++)Part(Low,0,{I*125.,-180,140},{104,294,108},TEXT("17526A"));
+ for(int S:{-1,1}){
+  auto* Bot=Group(Low);Bot->SetRelativeLocation(Loc({12,7+S*3.7}));
+  for(int J:{-1,1})Part(Bot,0,{J*45.,0,55},{48,65,110},Steel);
+  Part(Bot,0,{0,0,144},{162,100,88},Ivory);Part(Bot,0,{0,52,150},{116,12,22},Mint);
+ }
+ for(int I=0;I<7;I++){
+  auto* Box=Group(Low);Box->SetRelativeLocation(Loc({35.+I*2,-1.8}));
+  Part(Box,0,{0,0,60},{300,188,270},I%2?Red:Steel);
+  for(int B=0;B<6;B++)Part(Box,0,{B*48.-117,0,197},{9,181,6},Dark);
+ }
+ auto* Crane=Group(Low);Crane->SetRelativeLocation(Loc({49,10}));
+ Part(Crane,0,{0,0,422},{80,80,960},Gold);Part(Crane,0,{0,-310,900},{69,910,65},Gold);
+ Part(Crane,0,{0,-695,795},{10,10,210},Dark);
+ Part(Crane,0,{0,-695,700},{70,95,40},Gold);
+ // Casas calcificadas e entrada da eclusa.
+ for(int I=0;I<12;++I){
+  auto* House=Group(Root);House->SetRelativeLocation(Loc({I*4.6-3,31.+I%3},-2));
+  double H=I<5?17.:8.;
+  Part(House,2,{0,0,H*50},{495,490,H*100},TEXT("566680"));
+  for(int J=0;J<4;J++){
+   Part(House,1,{0,0,H*100+J*51},{640.-J*90,570.-J*65,117},J%2?Ivory:TEXT("DCAA89"));
+   Part(House,1,{-237.,J*86.-126,H*100-92},{45,54,96},Gold);
+  }
+ }
+ auto* Top=Levels[2];
+ for(int S:{-1,1})for(int I=0;I<6;I++)
+  Part(Top,1,Loc({8+S*(3.-I*.36),27},.4+I*.83),{138,126,210},Ivory,FRotator(0,0,S*25.));
+ Part(Top,2,Loc(seal,.035),{350,350,6},Mint);Part(Top,2,Loc(seal,.075),{310,310,5},Dark);
+ Core=Group(Levels[1]);Core->SetRelativeLocation(Loc(coil));
+ for(int I=0;I<4;I++)Part(Core,2,{0,0,40.+I*34},{95,95,21},I%2?Mint:Gold);
+ Diamond=Group(Root);Part(Diamond,0,{0,0,0},{38,38,38},Gold,FRotator(45,45,0));
+}
+void ACaisPawn::BuildCast(){
+ auto* Root=GetRootComponent();
+ Hero=Group(Root);
+ for(int S:{-1,1}){
+  Part(Hero,0,{4,S*21.,29},{49,32,58},Dark);
+  Part(Hero,1,{0,S*41.,105},{61,43,57},Steel);
+ }
+ Part(Hero,0,{0,0,88},{64,69,81},TEXT("D08C28"));
+ Part(Hero,1,{1,0,150},{73,76,76},Gold);
+ Part(Hero,0,{32,0,148},{22,65,26},Dark);
+ Part(Hero,0,{45,0,149},{5,47,9},Mint);
+ Part(Hero,0,{-42,0,99},{33,64,83},Red);
+ Part(Hero,0,{-60,0,110},{7,48,12},Ivory);
+ Hammer=Group(Hero);Hammer->SetRelativeLocation({18,21,100});
+ Part(Hammer,2,{62,0,0},{13,13,137},Ivory,FRotator(90,0,0));
+ Part(Hammer,0,{131,0,0},{58,97,63},Steel);Part(Hammer,0,{133,0,0},{19,102,68},Gold);
+ Drone=Group(Root);
+ Part(Drone,1,{0,0,0},{48,76,38},Mint);
+ for(int S:{-1,1})Part(Drone,2,{0,S*48.,0},{49,49,12},Dark);
+ Pulse=Group(Root);
+ for(int I=0;I<24;I++){
+  double A=I*UE_DOUBLE_PI/12;
+  Part(Pulse,0,{100*std::cos(A),100*std::sin(A),0},{5,22,8},Mint,FRotator(0,15.*I,0));
+ }
+ for(int I=0;I<7;++I){
+  bool Big=G.enemies[I].boss();
+  auto* N=Foes[I]=Group(Root);
+  N->SetRelativeScale3D(FVector(Big?1.8:1.));
+  Part(N,1,{0,0,84},{115,108,133},TEXT("B34732"));
+  for(int J=0;J<8;J++){
+   auto* Arm=Group(N);Arm->SetRelativeRotation(FRotator(0,45.*J,0));
+   Part(Arm,1,{50,0,30},{97,30,36},TEXT("DD6941"),FRotator(-23,0,0));
+   Part(Arm,1,{90,0,17},{37,23,20},Ivory);
+   Part(Arm,1,{39,0,86},{57,43,38},Ivory,FRotator(-30,0,0));
+  }
+  for(int S:{-1,1}){
+   Part(N,1,{43,S*23.,116},{22,29,23},Gold);
+   Part(N,1,{53,S*23.,116},{8,22,8},Dark);
+  }
+  if(Big)for(int J=0;J<3;++J)Part(N,2,{-15,0,142.+J*14},{112.-J*22,112.-J*22,21},Ivory);
+  Nets[I]=Group(N);
+  for(int J=0;J<6;J++)Part(Nets[I],0,{0,0,105},{174,6,7},Mint,FRotator(0,J*30.,0));
+  Warnings[I]=Group(Root);
+  for(int J=0;J<20;J++){
+   double A=J*UE_DOUBLE_PI/10,Radius=Big?280.:155.;
+   Part(Warnings[I],0,{Radius*std::cos(A),Radius*std::sin(A),0},{15,Radius*.27,6},Red,FRotator(0,18.*J,0));
+  }
+ }
+}
+void ACaisPawn::Refresh(float Dt){
+ using namespace Porto;
+ FVector V=Loc(G.p,G.height+.12);
+ Hero->SetRelativeLocation(V);
+ Hero->SetRelativeRotation(FRotator(G.dash>0?-32:0,FMath::RadiansToDegrees(std::atan2(G.dir.x,G.dir.y)),G.hurt*64));
+ Hammer->SetRelativeRotation(FRotator(0,G.swing>0?90-G.swing*465:40,0));
+ Drone->SetRelativeLocation(V+FVector(-68,-95,156+std::sin(Clock*4.)*17));
+
+ Diamond->SetVisibility(!G.tier,true);
+ Diamond->SetRelativeLocation(Loc(G.goal(),G.floor*6+2.2+std::sin(Clock*4.)*.26));
+ Diamond->SetRelativeRotation(FRotator(0,Clock*85,0));
+ Pulse->SetRelativeLocation(V+FVector(0,0,13));Pulse->SetVisibility(G.wave>0,true);
+ Pulse->SetRelativeScale3D(FVector(.5+(.45-G.wave)*10));
+ for(int I=0;I<2;I++){
+  int F=I?2:1;
+  double H=G.floor==F?6.*F:0.;
+  if(G.travel>0&&!G.drop&&(G.dest==F||G.floor==F))H=G.height;
+  Lifts[I]->SetRelativeLocation(Loc(I?west:east,H));
+ }
+ bool Show1=G.height>4.7||G.p.y<2.||G.p.x<16.;
+ bool Show2=G.height>10.8||G.p.x>18.;
+ if(Levels[1]->IsVisible()!=Show1)Levels[1]->SetVisibility(Show1,true);
+ if(Levels[2]->IsVisible()!=Show2)Levels[2]->SetVisibility(Show2,true);
+ Core->SetVisibility(Show1&&!G.module,true);
+ for(int I=0;I<7;++I){
+  auto& E=G.enemies[I];
+  bool Visible=E.floor==0||(E.floor==1?Show1:Show2);
+  Foes[I]->SetVisibility(E.hp>0&&Visible,true);
+  Foes[I]->SetRelativeLocation(Loc(E.p,E.floor*6+.06+E.hit));
+  auto Vect=G.p-E.p;
+  Foes[I]->SetRelativeRotation(FRotator(E.hit*180,FMath::RadiansToDegrees(std::atan2(Vect.x,Vect.y)),E.wind*23));
+  Nets[I]->SetVisibility(E.hp>0&&Visible&&E.net>0,true);
+  Warnings[I]->SetRelativeScale3D(FVector(G.tier?G.radius()/1.55:1.));
+  Warnings[I]->SetVisibility(E.hp>0&&E.wind>0&&G.floor==E.floor,true);
+  Warnings[I]->SetRelativeLocation(Loc(E.aim,E.floor*6+.17));
+ }
+ FVector Target=V+FVector(0,0,65)-Cam->GetRelativeRotation().Vector()*3750;
+ Cam->SetRelativeLocation(Dt>0?FMath::VInterpTo(Cam->GetRelativeLocation(),Target,Dt,14):Target);
+}
+void ACaisPawn::Tick(float DeltaSeconds){
+ Super::Tick(DeltaSeconds);
+ auto* PC=Cast<APlayerController>(GetController());if(!PC||!PC->IsLocalController())return;
+ auto Down=[PC](FKey Key){return PC->IsInputKeyDown(Key);};
+ auto Tap=[PC](FKey Key){return PC->WasInputKeyJustPressed(Key);};
+ if(Tap(EKeys::T)||Tap(EKeys::One)||Tap(EKeys::Two)||Tap(EKeys::Three)||Tap(EKeys::R)){
+  G.start(Tap(EKeys::T)?(G.tier?0:1):Tap(EKeys::One)?1:Tap(EKeys::Two)?2:Tap(EKeys::Three)?3:G.tier);Paused=false;ShowMap=false;Refresh(0);return;}
+ if(Tap(EKeys::P))Paused=!Paused;
+ if(!G.tier&&Tap(EKeys::M))ShowMap=!ShowMap;
+ if(Paused||ShowMap)return;
+ Porto::Input Cmd;
+ Cmd.move={double(Down(EKeys::D)||Down(EKeys::Right))-double(Down(EKeys::A)||Down(EKeys::Left)),
+ double(Down(EKeys::W)||Down(EKeys::Up))-double(Down(EKeys::S)||Down(EKeys::Down))};
+ Cmd.attack=Down(EKeys::LeftMouseButton)||Down(EKeys::J);
+ Cmd.use=Tap(EKeys::E);Cmd.roll=Tap(EKeys::SpaceBar);
+ Cmd.net=Tap(EKeys::Q);Cmd.pull=Tap(EKeys::F);
+ double Dt=FMath::Min(.1,double(DeltaSeconds));Clock+=float(Dt);
+ int Steps=FMath::Max(1,FMath::CeilToInt(Dt*90.));
+ for(int I=0;I<Steps;I++){
+  G.tick(Dt/Steps,Cmd);Cmd.use=Cmd.roll=Cmd.net=Cmd.pull=false;
+ }
+ Refresh(DeltaSeconds);
+}
+void ACaisHUD::DrawHUD(){
+ Super::DrawHUD();
+ if(!Canvas||!PlayerOwner)return;
+ auto* Player=Cast<ACaisPawn>(PlayerOwner->GetPawn());if(!Player)return;
+ using namespace Porto;
+ auto& S=Player->G;
+ float W=Canvas->SizeX,H=Canvas->SizeY,K=FMath::Min(W/1280.f,H/720.f);
+ auto Ink=FLinearColor(.006f,.017f,.032f,.93f),Teal=Tint(Mint),Amber=Tint(Gold),White=Tint(TEXT("EFF8FF")),Dim=Tint(TEXT("B4C7D9"));
+ auto Label=[&](FString Txt,float X,float Y,FLinearColor Color,float Size=1.f,bool Center=false){
+  float TW=0,TH=0;
+  auto* Font=GEngine->GetMediumFont();
+  if(Center)GetTextSize(Txt,TW,TH,Font,Size*K);
+  DrawText(Txt,Color,X-TW*.5f,Y,Font,Size*K);
+ };
+ for(auto& E:S.enemies)if(E.floor==S.floor&&E.hp>0&&(E.p-S.p).len()<10){
+  auto Point=Project(Loc(E.p,E.floor*6+(E.boss()?3.6:2.1)));
+  DrawRect(Ink,Point.X-31*K,Point.Y,62*K,7*K);
+  DrawRect(E.net>0?Teal:Tint(Red),Point.X-30*K,Point.Y+K,60*K*E.hp/E.full,5*K);
+ }
+ auto Marker=[&](P Spot,int Floor,const TCHAR* Txt){
+  if(S.tier||S.floor!=Floor||S.travel>0)return;
+  auto Point=Project(Loc(Spot,Floor*6+.35));
+  if(Point.X<70*K||Point.X>W-70*K||Point.Y<108*K||Point.Y>H-105*K)return;
+  DrawRect(Ink,Point.X-72*K,Point.Y,144*K,22*K);
+  Label(Txt,Point.X,Point.Y+2*K,Amber,.88f,true);
+ };
+ Marker(west,0,S.module?TEXT("ELEVADOR OESTE"):TEXT("SEM INDUÇÃO"));
+ Marker(east,0,TEXT("ELEVADOR LESTE"));
+ Marker(coil,1,S.module?TEXT("SALTO"):TEXT("INDUTOR"));
+ Marker(seal,2,TEXT("ECLUSA"));
+ DrawRect(Ink,20*K,18*K,353*K,86*K);
+ Label(TEXT("VÉSPERA   /   CAIS DE ÂMBAR"),36*K,28*K,Amber,1.15f);
+ Label(FString::Printf(TEXT("ENGENHEIRA     %d / 100      +%d m"),S.hp,S.floor*6),36*K,55*K,White);
+ DrawRect(Tint(Steel),36*K,82*K,313*K,8*K);DrawRect(Teal,36*K,82*K,313*K*S.hp/100,8*K);
+ FString Task;
+ if(S.floor==2)Task=S.enemies.back().hp>0?TEXT("Derrote o guardião. Evite o círculo vermelho."):TEXT("Sele a eclusa ao norte.");
+ else if(S.floor==1)Task=S.module?TEXT("Salte do indutor para o cais inferior."):TEXT("Vá ao norte, depois oeste e sul até o indutor.");
+ else Task=S.module?TEXT("Volte ao elevador oeste, no fronte."):TEXT("Atravesse o cais a leste. Suba pelo elevador.");
+ if(S.tier){
+  Task=S.opening>0?TEXT("Guarda aberta! Acerte o martelo."):S.enemies[0].wind>0?(S.sweep?TEXT("Varredura • recue e volte"):TEXT("Estocada • saia de lado")):TEXT("Atraia o golpe. Um erro abre a guarda.");
+ }
+ DrawRect(Ink,W-493*K,18*K,473*K,69*K);
+ Label(S.tier?FString::Printf(TEXT("DUELO %d    /    %.1f s    /    %d esquivas"),S.tier,S.timer,S.avoided):TEXT("INCURSÃO  01     /     ")+FString(S.floor==2?TEXT("ECLUSA"):S.floor?TEXT("PASSARELA"):TEXT("FRENTE")),W-475*K,28*K,Teal);
+ Label(Task,W-475*K,53*K,White);
+ auto V=S.goal()-S.p;
+ if(!S.tier&&V.len()>2.2&&S.travel<=0){
+  float X=W/2+float(V.unit().x)*106*K,Y=H/2-float(V.unit().y)*88*K;
+  float DX=float(V.unit().x),DY=-float(V.unit().y);
+  for(float Side:{-1.f,1.f})DrawLine(X,Y,X-(DX*14+DY*8*Side)*K,Y-(DY*14-DX*8*Side)*K,Amber,4*K);
+ }
+ FString Hint;
+ switch(S.action()){
+ case Action::Up:Hint=TEXT("E   /   Subir");break;
+ case Action::Down:Hint=TEXT("E   /   Descer");break;
+ case Action::Take:Hint=TEXT("E   /   Recuperar módulo magnético");break;
+ case Action::Jump:Hint=TEXT("E   /   Ataque de queda  •  6 m");break;
+ case Action::Locked:Hint=TEXT("Requer módulo da passarela leste");break;
+ case Action::Close:Hint=TEXT("E   /   Encerrar a incursão");break;
+ case Action::Clear:Hint=TEXT("Guardião em combate");break;
+ default:break;
+ }
+ if(S.tier){
+  auto& Enemy=S.enemies[0];
+  if(Enemy.wind>0){
+   DrawRect(Ink,W/2-150*K,120*K,300*K,9*K);
+   DrawRect(Tint(Red),W/2-150*K,120*K,300*K*(1-Enemy.wind/S.signal()),9*K);
+  }
+  Hint=S.opening>0?FString::Printf(TEXT("Contra-ataque   %.1f s"),S.opening):S.shield>0?TEXT("Bloqueado pela concha"):TEXT("");
+ }
+ if(!Hint.IsEmpty()){
+  DrawRect(Ink,W/2-210*K,H-131*K,420*K,36*K);
+  Label(Hint,W/2,H-124*K,Amber,1.12f,true);
+ }
+ DrawRect(Ink,0,H-78*K,W,78*K);
+ auto Cool=[](double T)->FString{return T>0?FString::Printf(TEXT(" %.1fs"),T):FString(TEXT(" OK"));};
+ Label(FString(TEXT("WASD  Mover     J / Clique  Martelo     Espaço  Esquiva"))+Cool(S.rollCD)+TEXT("     Q  Rede do drone")+Cool(S.netCD)+(S.module?FString(TEXT("     F  Puxar rede"))+Cool(S.pullCD):FString(TEXT("     F  Bloqueado"))),W/2,H-65*K,White,1.f,true);
+ Label(S.tier?TEXT("1 / 2 / 3   Ritmo         T   Voltar ao cais         R   Repetir         P   Pausa"):TEXT("E  Interagir       M  Mapa       T  Duelo       P  Pausa       R  Reiniciar"),W/2,H-35*K,Dim,.97f,true);
+ if(Player->ShowMap){
+  DrawRect(Ink,0,0,W,H);
+  Label(TEXT("CAIS DE ÂMBAR    /    M para voltar"),W/2,H/2-245*K,Amber,1.5f,true);
+  for(int F=0;F<3;F++){
+   float X=W/2+(F-1)*401*K-180*K,Y=H/2+90*K;
+   Label(FString::Printf(TEXT("+%d m   /   %s"),6*F,F==0?TEXT("Cais"):F==1?TEXT("Passarela"):TEXT("Eclusa")),X,Y-245*K,F==S.floor?Teal:White,1.2f);
+   float U=7.5f*K;
+   for(auto A:decks)if(A.floor==F)DrawRect(Tint(Steel),X+A.l*U,Y-A.t*U,(A.r-A.l)*U,(A.t-A.b)*U);
+   auto Dot=[&](P Pos,FLinearColor C){DrawRect(C,X+Pos.x*U-5*K,Y-Pos.y*U-5*K,10*K,10*K);};
+   if(F!=1)Dot(west,Amber);
+   if(F!=2)Dot(east,Amber);
+   if(F==1)Dot(coil,White);
+   if(F==2)Dot(seal,White);
+   if(F==S.floor)Dot(S.p,Teal);
+  }
+  Label(TEXT("Turquesa   Você          Âmbar   Elevadores          Branco   Indutor ou eclusa"),W/2,H/2+146*K,White,1.05f,true);
+  Label(Task,W/2,H/2+195*K,Teal,1.14f,true);
+ }
+ if(Player->Paused||S.won||S.hp<=0){
+  DrawRect(Ink,0,H/2-95*K,W,190*K);
+  Label(S.won?(S.tier?TEXT("DUELO VENCIDO"):TEXT("INCURSÃO ENCERRADA")):S.hp<=0?TEXT("SINAL PERDIDO"):TEXT("PAUSA"),W/2,H/2-52*K,Amber,2.f,true);
+  if(S.tier)Label(FString::Printf(TEXT("%.1f s   /   %d ataques   /   %d evitados   /   %d bloqueios"),S.timer,S.attempts,S.avoided,S.blocks),W/2,H/2+56*K,Teal,1.f,true);
+  Label(S.won||S.hp<=0?FString::Printf(TEXT("%d inimigos abatidos     /     R para reiniciar"),S.kills):FString(TEXT("P para continuar")),W/2,H/2+23*K,White,1.25f,true);
+ }
+}
