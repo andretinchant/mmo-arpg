@@ -7,7 +7,7 @@ Véspera, 2061. MMORPG de ação em câmera elevada, com referência estrutural 
 
 ## Loop do produto
 
-Login e criação/seleção de personagem entre quatro profissões; retorno à última cidade-hub compartilhada, com mercado e casa. Incursões geram recursos e renda que sustentam NPCs empregados na casa; trabalhadores melhores aprimoram produção, qualidade, benefícios e oportunidades de progressão. As regras econômicas, de contratação e de salários estão em design.
+Login e criação/seleção de personagem entre quatro profissões; retorno à última cidade-hub compartilhada, com mercado e casa. A casa é a sede da guilda pessoal administrada pelo jogador. Todos os personagens da conta fazem parte dela e compartilham a progressão. Incursões geram recursos e renda para remunerar NPCs recrutados; o trabalho delegado de estilo idle melhora produção, qualidade, benefícios e oportunidades de progressão. As regras econômicas, de contratação e de salários estão em design.
 
 ## Jogo, site e catálogo compartilhado
 
