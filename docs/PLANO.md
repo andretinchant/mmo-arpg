@@ -8,6 +8,10 @@ ARPG de contato responsivo em câmera alta. Desenho manual estilizado, materiais
 
 Combatente e armas variadas, químico combinando reagentes e dispositivos, engenheiro com drone, redes, armadilhas e magnetismo, médico com nanomáquinas. Armas e equipamentos originais. O primeiro teste usa só a engenheira. Observações internas: cefalópodes calcificam estruturas, hienas usam simbiose bacteriana. Metahumanos, vegetais e algas fazem parte do desenvolvimento. Bioeletricidade, morcegos e aves primitivas seguem como hipóteses de design.
 
+## Loop de produto confirmado
+
+Login, criação e seleção de personagens entre quatro profissões na cena de casa, retorno ao último hub público, mercado e casa como centro econômico. Contratar e remunerar NPCs que produzem e concedem vantagens; incursões e venda de itens geram renda para salários e melhorias da equipe. Modelar interfaces, estados, fluxo de renda e escolhas de produção antes de escolher persistência ou implementar regras de salários. Prototipar o percurso de entrada e a casa com UX e dados fictícios somente após critérios de aceite. Ver [conceito](CONCEITO.md).
+
 ## Hipótese do duelo
 Um inimigo comum tem intenção visível, compromete a mira e deixa uma chance de resposta. No modo T, os únicos parâmetros que variam são os tempos. Vida 80, quatro acertos válidos. Cada golpe perdido pelo defensor abre uma única resposta. É uma experiência controlada. Se esperar a guarda abrir for tedioso, testar dano de postura para antecipar a abertura, deslocamento lateral do inimigo e quebra de guarda por magnetismo antes de aumentar vida. Alternar quem inicia. Não aplicar invulnerabilidade frontal universal ao jogo.
 
