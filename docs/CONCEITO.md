@@ -8,8 +8,14 @@ Um **MMORPG de ação (MMO ARPG)** de ficção científica, com câmera elevada 
 
 - **Combate:** poucos inimigos por encontro, inclusive os comuns com intenção legível, deslocamento necessário, impacto perceptível e possibilidade de reação. Desafios avançados reduzem janelas de resposta e variam padrões; não se resumem a vida inflada, enxames ou espera passiva.
 - **Exploração:** verticalidade, atalhos e novos acessos ao reencontrar áreas anteriores. Cada incursão tem identidade e estrutura inspirada em metroidvania.
-- **Mundo compartilhado:** o MMO é a visão de produto, não uma característica já implementada. Quantidade de jogadores, topologia de mundo, instâncias, regras de agrupamento, PvP e escala ainda precisam ser definidos.
+- **Mundo compartilhado:** mapas públicos com vários jogadores coexistindo, como na referência estrutural de Tree of Savior. Ao entrar em uma incursão instanciada, apenas o jogador solo ou seu grupo de até quatro pessoas participa. Essa é a direção confirmada; capacidade de cada mapa público, topologia, matchmaking, regras de reconexão, PvP e escala ainda serão definidos. O multiplayer ainda não está implementado.
 - **Identidade:** arte estilizada de desenho manual, tecnologia de 2061, iluminação de alto contraste, silhuetas e efeitos legíveis. Ações e recursos visuais devem permanecer reconhecíveis na câmera elevada.
+
+### Fluxo das incursões (direção confirmada)
+
+Cada level tem um motivo narrativo e mecânico para existir. O jogador identifica um objetivo, encontra uma passagem ainda inacessível, investiga ou enfrenta um obstáculo, adquire uma habilidade/estado/recurso que muda a navegação, retorna por um atalho ou rota alterada e progride em direção ao encerramento da incursão. A sequência não é uma receita rígida: caminhos alternativos e descobertas devem fazer sentido espacial e narrativo, incluindo a verticalidade. Cada incursão precisa ser concluível solo e em grupo de até quatro; a presença de uma profissão ou de quatro jogadores não pode ser requisito de acesso sem uma alternativa solo. Balanceamento e compartilhamento de progresso são decisões pendentes.
+
+**Validação com André por incrementos jogáveis:** cada entrega com sensação de jogo deve oferecer uma build verificável no Unreal, instruções de execução, objetivo da sessão, trecho exato a testar e perguntas sobre legibilidade, prazer, exploração, desbloqueios e retorno. Usar os resultados para decidir a próxima iteração. Capturar material real de gameplay para um futuro trailer (sem fingir conceitos como gameplay); o trailer deve demonstrar a personalidade da luta e a descoberta de novos caminhos. Nenhum trailer ou lançamento público sem aprovação.
 
 ## 2. Mundo e narrativa
 
@@ -58,7 +64,7 @@ O projeto atual UE 5.9 é um **laboratório local de combate e percurso**, não 
 ## 6. Decisões a modelar com André
 
 1. **Loop central:** o que um jogador faz nos primeiros 10–30 minutos, como ganha progresso, retorna ao mundo e inicia outra incursão? Qual papel da cidade/fronte?
-2. **Estrutura do MMO:** mundo aberto, zonas compartilhadas, instâncias individuais/em grupo, densidade social e cooperação; escala alvo inicial.
+2. **Estrutura do MMO:** mapas públicos compartilhados e incursões solo/grupo até quatro confirmados; decidir capacidade, regras de entrada/saída, formação de grupos, reconexão, progressão compartilhada e escala alvo inicial.
 3. **Sistemas de personagem:** profissões/especializações, atributos, habilidades e seus combos; progressão horizontal/vertical.
 4. **Conteúdo:** taxonomia de criaturas, ecossistemas, itens, regiões, missões, exploração; regras de divulgação e localização PT-BR/EN.
 5. **Economia e serviços:** recursos, loot, crafting, moedas, comércio, limites e prevenção de abuso; distinguir dados públicos e privados.
