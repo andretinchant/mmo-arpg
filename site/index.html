@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title data-t="titulo">Incursão 01 • Cais de Âmbar</title>
+<meta name="description" data-t-content="descricao" content="ARPG de combate corpo a corpo em desenvolvimento. Véspera, 2061: duas cidades ocupam a mesma rua.">
+<meta name="theme-color" content="#0b2126">
+<link rel="icon" href="imagens/marca.svg" type="image/svg+xml">
+<link rel="preload" href="fontes/big-shoulders-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css">
+<script src="js/inicio.js"></script>
+</head>
+<body>
+<a class="pular" href="#conteudo" data-t="pular">Pular para o conteúdo</a>
+
+<header class="topo">
+  <a class="marca" href="index.html" data-t="marca">Incursão 01 • Cais de Âmbar</a>
+  <div class="idiomas" role="group" aria-label="Idioma" data-t-aria="idioma">
+    <button type="button" data-idioma="pt-BR" lang="pt-BR" aria-pressed="true">Português</button>
+    <button type="button" data-idioma="en" lang="en" aria-pressed="false">English</button>
+  </div>
+</header>
+
+<main id="conteudo" tabindex="-1">
+  <section class="abertura" aria-labelledby="t-abertura">
+    <figure class="cena">
+      <picture>
+        <source media="(max-width: 860px)" srcset="imagens/combate-retrato.webp" width="740" height="740">
+        <img src="imagens/combate-1672.webp" srcset="imagens/combate-1100.webp 1100w, imagens/combate-1672.webp 1672w" sizes="100vw"
+             width="1672" height="941" fetchpriority="high"
+             data-t-alt="abertura.alt" alt="Vista de cima de um cruzamento à noite, na chuva. Uma combatente de capa vermelha acerta um guerreiro polvo, que cai para trás com a armadura de concha em pedaços. Casas de concha e água ocupam partes da rua, ao lado de um bonde.">
+      </picture>
+      <figcaption class="selo" data-t="arte">Arte conceitual</figcaption>
+    </figure>
+    <div class="chamada">
+      <div>
+        <p class="lugar" data-t="abertura.lugar">Véspera, 2061.</p>
+        <h1 id="t-abertura" data-t="abertura.titulo">Duas cidades ocupam a mesma rua.</h1>
+      </div>
+      <div class="convite">
+        <p data-t="abertura.texto">Leia o golpe, saia do alcance e encontre uma abertura. Enquanto as máquinas seguram o fronte, você precisa atravessar o cais e encerrar a incursão.</p>
+        <p class="genero" data-t="abertura.genero">ARPG de combate corpo a corpo, em desenvolvimento para Windows.</p>
+        <p class="acoes"><a class="botao" href="#alturas" data-t="abertura.botao">Explorar o cais</a><span data-steam></span></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="alturas" id="alturas" aria-labelledby="t-alturas" tabindex="-1">
+    <div class="miolo">
+      <div class="intro">
+        <h2 id="t-alturas" data-t="alturas.titulo">O mesmo cais, três alturas</h2>
+        <p data-t="alturas.texto">A passagem que você vê lá embaixo é o caminho que vai usar depois. Cada trecho abre outro jeito de atravessar o lugar por onde você já passou.</p>
+      </div>
+
+      <div class="percurso">
+        <figure class="corte">
+          <svg viewBox="0 0 1040 480" role="img" aria-labelledby="corte-nome">
+            <title id="corte-nome" data-t="alturas.corte">Corte lateral do cais: o caminho sai do nível da água, sobe a leste até seis metros, cai de volta e sobe a oeste até doze metros.</title>
+            <path class="agua" d="M0 452q26-12 52 0t52 0 52 0 52 0 52 0 52 0 52 0 52 0 52 0 52 0 52 0 52 0 52 0 52 0 52 0 52 0 52 0 52 0 52 0 52 0"/>
+            <g class="pilar"><path d="M70 64V410M300 64V410M470 244V410M700 244V410M970 244V410M70 424V470M300 424V470M700 424V470M970 424V470"/></g>
+            <g class="piso"><rect x="40" y="410" width="960" height="14"/><rect x="440" y="230" width="560" height="14"/><rect x="40" y="50" width="320" height="14"/></g>
+            <g class="poco"><path d="M836 410V230M884 410V230M156 410V50M204 410V50"/></g>
+            <path class="rota" pathLength="1" d="M270 394H860V212H512V372H180V34"/>
+            <path class="sentido" d="M640 378l16 16-16 16M712 196l-16 16 16 16M496 296l16 16 16-16M376 356l-16 16 16 16M164 226l16-16 16 16"/>
+            <path class="meta" d="M180 2l20 20-20 20-20-20z"/>
+            <circle class="saida" cx="270" cy="394" r="11"/>
+            <g class="cota" aria-hidden="true"><text x="378" y="72">+12 m</text><text x="424" y="250" text-anchor="end">+6 m</text><text x="1000" y="396" text-anchor="end">0 m</text></g>
+          </svg>
+        </figure>
+        <ol class="passos">
+          <li><span class="altura">0 m</span><div><h3 data-t="alturas.p1.titulo">Saia do fronte</h3><p data-t="alturas.p1.texto">As máquinas ficam segurando a linha. Você segue para leste, sob a passarela.</p></div></li>
+          <li><span class="altura">+6 m</span><div><h3 data-t="alturas.p2.titulo">Recupere o indutor</h3><p data-t="alturas.p2.texto">A passarela guarda o módulo magnético que religa o outro elevador.</p></div></li>
+          <li><span class="altura">0 m</span><div><h3 data-t="alturas.p3.titulo">Caia sobre o cais</h3><p data-t="alturas.p3.texto">O salto é o atalho de volta, e a queda atinge quem estiver embaixo.</p></div></li>
+          <li><span class="altura">+12 m</span><div><h3 data-t="alturas.p4.titulo">Feche a eclusa</h3><p data-t="alturas.p4.texto">No ponto mais alto, um guardião defende a passagem.</p></div></li>
+        </ol>
+      </div>
+
+      <figure class="mapa">
+        <img src="imagens/mapa-1536.webp" srcset="imagens/mapa-900.webp 900w, imagens/mapa-1536.webp 1536w" sizes="(max-width: 1240px) 94vw, 1160px"
+             width="1536" height="1024" loading="lazy"
+             data-t-alt="mapa.alt" alt="Mapa ilustrado do cais visto de cima, com cinco pontos numerados ligados por pontes de pedra sobre a água, entre prédios industriais e casas de concha.">
+        <figcaption>
+          <p class="nota" data-t="mapa.nota">Estudo do mapa, sujeito a mudanças.</p>
+          <ol class="legenda">
+            <li data-t="mapa.l1">Fronte, no fim da linha do bonde</li>
+            <li data-t="mapa.l2">Praça da ponte</li>
+            <li data-t="mapa.l3">Pátio dos contêineres</li>
+            <li data-t="mapa.l4">Estação</li>
+            <li data-t="mapa.l5">Eclusa</li>
+          </ol>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="leitura" aria-labelledby="t-leitura">
+    <div class="miolo">
+      <div class="intro">
+        <h2 id="t-leitura" data-t="leitura.titulo">Até o inimigo comum faz você se mexer</h2>
+        <p data-t="leitura.texto">São poucos inimigos, e cada um tem peso. Ficar parado batendo perde a luta.</p>
+      </div>
+      <ol class="quadros">
+        <li>
+          <div class="quadro">
+            <img src="imagens/leitura-1.webp" width="720" height="540" loading="lazy" data-t-alt="leitura.q1.alt" alt="O guerreiro polvo agachado, com a lança apontada. Uma linha vermelha marca o trajeto do golpe até o chão.">
+            <svg viewBox="0 0 720 540" aria-hidden="true"><path class="perigo" pathLength="1" d="M246 270L122 334"/><ellipse class="perigo" cx="104" cy="344" rx="66" ry="36"/></svg>
+          </div>
+          <h3 data-t="leitura.q1.titulo">Leia o golpe</h3>
+          <p data-t="leitura.q1.texto">Todo ataque avisa antes. A estocada mira o ponto onde você está. A varredura pega tudo em volta do inimigo.</p>
+        </li>
+        <li>
+          <div class="quadro">
+            <img src="imagens/leitura-2.webp" width="720" height="540" loading="lazy" data-t-alt="leitura.q2.alt" alt="A combatente de capa vermelha já fora da área vermelha marcada no chão. Uma linha tracejada mostra o passo dado para sair dali.">
+            <svg viewBox="0 0 720 540" aria-hidden="true"><ellipse class="perigo" cx="196" cy="404" rx="66" ry="36"/><path class="passo" d="M236 372Q300 300 412 296"/><path class="ponta" d="M396 280l26 15-25 17"/></svg>
+          </div>
+          <h3 data-t="leitura.q2.titulo">Saia do alcance</h3>
+          <p data-t="leitura.q2.texto">Contra a estocada, um passo de lado resolve. Contra a varredura, é preciso recuar.</p>
+        </li>
+        <li>
+          <div class="quadro">
+            <img src="imagens/leitura-3.webp" width="720" height="540" loading="lazy" data-t-alt="leitura.q3.alt" alt="O golpe acerta o guerreiro polvo, que perde o equilíbrio e solta a lança enquanto pedaços da armadura voam.">
+            <svg viewBox="0 0 720 540" aria-hidden="true"><path class="abertura-guarda" d="M150 300A150 74 0 1 0 400 300"/></svg>
+          </div>
+          <h3 data-t="leitura.q3.titulo">Encontre a abertura</h3>
+          <p data-t="leitura.q3.texto">O golpe que não te acerta deixa a guarda aberta por um instante. Volte e responda.</p>
+        </li>
+      </ol>
+      <p class="nota" data-t="leitura.nota">Estudo do combate. As marcações foram desenhadas sobre a arte conceitual e não são uma captura do jogo.</p>
+    </div>
+  </section>
+
+  <section class="diario" aria-labelledby="t-diario">
+    <div class="miolo">
+      <div class="intro">
+        <h2 id="t-diario" data-t="diario.titulo">Diário de produção</h2>
+        <p><time datetime="2027-01-01" data-t="diario.data">1º de janeiro de 2027</time></p>
+      </div>
+      <div class="entradas">
+        <article>
+          <h3 data-t="diario.e1.titulo">O percurso fecha</h3>
+          <p data-t="diario.e1.texto">A rota pelas três alturas já vai do fronte à eclusa nos testes automáticos das regras. O cenário do protótipo ainda é feito de blocos simples.</p>
+        </article>
+        <article>
+          <h3 data-t="diario.e2.titulo">Um duelo para acertar o ritmo</h3>
+          <p data-t="diario.e2.texto">Separamos uma luta de um contra um para comparar três velocidades de ataque. Nenhuma foi escolhida ainda.</p>
+        </article>
+        <article>
+          <h3 data-t="diario.e3.titulo">O que ainda não existe</h3>
+          <p data-t="diario.e3.texto">Não há animação final, som nem trailer. Todas as imagens desta página são arte conceitual.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape">
+  <div class="miolo">
+    <p data-t="rodape.nome">O jogo ainda não tem nome. “Incursão 01 • Cais de Âmbar” é um título provisório.</p>
+    <p data-t="rodape.dados">Esta página não coleta dados. Ela guarda só o idioma escolhido, no seu navegador.</p>
+    <p><a href="press/index.html" data-t="rodape.imprensa">Material de imprensa</a></p>
+  </div>
+</footer>
+
+<script src="js/textos/pt-BR.js"></script>
+<script src="js/textos/en.js"></script>
+<script src="js/config.js"></script>
+<script src="js/steam.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>
