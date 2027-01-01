@@ -1,12 +1,12 @@
 # UX-DES-01 • Da entrada no jogo à primeira incursão
 
-**Status:** wireflow e modelo de estados para revisão de André. Não é uma interface implementada, autenticação real ou mockup interativo entregue. Referência: [conceito actualizado no PR #13](https://github.com/andretinchant/mmo-arpg/pull/13), [rede PR #19](https://github.com/andretinchant/mmo-arpg/pull/19), [level PR #18](https://github.com/andretinchant/mmo-arpg/pull/18). Véspera é a cidade e Cais de Âmbar é a primeira incursão; o nome comercial segue em aberto. Atualizado pela decisão de André de 01/01/2027 às 18h51 BRT: guilda pessoal, sede e progressão compartilhada entre personagens da conta.
+**Status:** wireflow e modelo de estados para revisão de André. Não é uma interface implementada, autenticação real ou mockup interativo entregue. Referência: [conceito actualizado no PR #13](https://github.com/andretinchant/mmo-arpg/pull/13), [rede PR #19](https://github.com/andretinchant/mmo-arpg/pull/19), [level PR #18](https://github.com/andretinchant/mmo-arpg/pull/18). Véspera é a cidade e Cais de Âmbar é a primeira incursão; o nome comercial segue em aberto. Atualizado pelas decisões de André de 01/01/2027 às 18h51 e 19h12 BRT: guilda pessoal, sede e progressão compartilhada entre personagens da conta; janela de extração após vitória e infraestrutura de produção na sede.
 
 ## 1. Promessa da experiência
 
 Entrar, reconhecer seu personagem e o lugar de onde veio, escolher o que deseja fazer na cidade e voltar de uma aventura com razões concretas para investir na sede da própria guilda. A cena da casa deve dar sensação de pertencimento antes de explicar todos os sistemas. A cidade compartilhada não é menu de lobbies: há pessoas circulando e destinos espacialmente identificáveis. As incursões são privadas, solo ou para o grupo formado de até quatro.
 
-**Confirmado:** login; criação escolhendo uma de quatro profissões iniciais; seleção dos personagens em uma cena de casa; entrada na última cidade-hub em que estava logado; mercado e acesso à casa dentro do hub; a casa é a sede da guilda pessoal administrada pelo jogador; todos os personagens da mesma conta pertencem a essa guilda e compartilham toda a progressão; recrutamento/pagamento de NPCs membros ou funcionários da guilda; produção idle delegada, melhora de produção, qualidade, buffs ou obtenção de recursos conforme trabalhadores; renda derivada de incursões e comercialização. PokéIdle é somente referência de dinâmica, sem copiar arte, regras ou ativos.
+**Confirmado:** login; criação escolhendo uma de quatro profissões iniciais; seleção dos personagens em uma cena de casa; entrada na última cidade-hub em que estava logado; mercado e acesso à casa dentro do hub; a casa é a sede da guilda pessoal administrada pelo jogador; todos os personagens da mesma conta pertencem a essa guilda e compartilham toda a progressão; recrutamento/pagamento de NPCs membros ou funcionários da guilda; produção idle delegada, melhora de produção, qualidade, buffs ou obtenção de recursos conforme trabalhadores; renda derivada de incursões e comercialização. Após vencer o chefe, abre-se janela temporária de extração antes do fechamento; NPCs próprios, como minerador, entram e coletam recursos locais enquanto o jogador circula e protege contra respawns ocasionais mais fracos. A sede usa infraestrutura/mobílias produtivas (forja, fundição, bancadas de diferentes qualidades); o ferreiro usa estações para produzir equipamentos e dispositivos. PokéIdle é somente referência de dinâmica, sem copiar arte, regras ou ativos.
 
 **Hipóteses de UX (a validar):** sequência das telas, navegação, conteúdos dos cartões, disposição dos destinos, tratamento de falhas, resumo de conclusão e sinalização de casa/mercado. Sem escolher tecnologia de autenticação, slots, cosméticos, regras de identidade, moeda, salários, mercado ou regras específicas de níveis/equipamento/progressão; não inventar cidades, NPCs canônicos ou profissões jogáveis adicionais.
 
@@ -36,11 +36,16 @@ flowchart TD
   F --> G{"Solo ou grupo 1–4 / validar"}
   G -->|rejeitado| F
   G -->|admitido| I["11 • Incursao privada"]
-  I -->|concluir ou abandonar| T["12 • Resultado / retorno autorizado"]
+  I -->|vencer chefe| J["12 • Janela temporaria de extracao"]
+  J -->|NPC proprio coleta; jogador protege| J
+  J -->|encerrar ou janela terminar| T["13 • Resultado / retorno autorizado"]
+  I -->|abandonar antes da vitoria| T
   T --> P
   P -->|sair voluntariamente| X["Confirmar saida / registrar hub"] --> S
+  J -->|conexao perdida| Q
   I -->|conexao perdida| Q["Restabelecer sessao e verificar estado"]
-  Q -->|retomavel| I
+  Q -->|retomavel em combate| I
+  Q -->|retomavel em extracao| J
   Q -->|expirou| T
 ```
 
@@ -195,7 +200,8 @@ Proposta de contexto mínimo na primeira chegada: objetivo de aventura (“Explo
 └─────────────────────────────────────┘
 ┌────────── SEDE DA GUILDA ───────────┐
 │ [Membros/NPCs] [Produção idle]      │
-│ Estado dos trabalhadores / efeitos │
+│ [Infraestrutura / mobílias]         │
+│ [Forja] [Fundição] [Bancadas]        │
 │ [Recrutar] [Ver salário/condições]   │
 │ [Voltar ao hub]                     │
 └─────────────────────────────────────┘
@@ -210,24 +216,41 @@ Proposta de contexto mínimo na primeira chegada: objetivo de aventura (“Explo
 
 **Mercado** conecta a expedição à renda; painel representa consulta, comparação e venda apenas quando regras econômicas existirem. Em protótipo usar cartões ilustrativos sem números econômicos ou botão de compra real. Não garantir preço, mercado NPC vs entre jogadores, taxa nem negociabilidade.
 
-**Sede da guilda** representa progressão compartilhada, equipe de membros/funcionários NPC recrutados, produção delegada idle e manutenção; trocar de personagem não reinicia a guilda nem seus trabalhadores. O futuro painel precisa permitir compreender o que um trabalhador faz e por que pagar por outro melhor pode valer a pena, sem transformar folha de salários em pressão diária arbitrária. Botões de recrutar/ver salário no mockup levam a explicações de recurso futuro, não efetuam contratação/pagamento. Deixar origem do recrutamento, slots, efeitos, salários, inadimplência, buffs, relógio/ticks, operação durante ausência, limites de produção e regras específicas de progressão para a frente de design própria. A cena de seleção pode representar a sede, mas ainda não definimos se é o espaço real persistente ou uma visualização temática.
+**Sede da guilda** representa progressão compartilhada, equipe de membros/funcionários NPC recrutados, produção delegada idle e manutenção; trocar de personagem não reinicia a guilda nem seus trabalhadores. O futuro painel precisa permitir compreender o que um trabalhador faz e por que pagar por outro melhor pode valer a pena, sem transformar folha de salários em pressão diária arbitrária. Botões de recrutar/ver salário no mockup levam a explicações de recurso futuro, não efetuam contratação/pagamento. Deixar origem do recrutamento, slots, efeitos, salários, inadimplência, buffs, relógio/ticks, operação durante ausência, limites de produção e regras específicas de progressão para a frente de design própria. A cena de seleção pode representar a sede, mas ainda não definimos se é o espaço real persistente ou uma visualização temática. A sede tem infraestrutura/mobílias produtivas e estações de diferentes qualidades: no mockup, selecionar uma estação mostra finalidade (forjar, fundir, bancada), trabalhador compatível, qualidade e estado de disponibilidade **quando definidos**, sem inventar fórmula. O ferreiro, por exemplo, usa estações adequadas para equipamentos e dispositivos. Mostrar relação entre recursos obtidos na extração, estação e trabalhador. Instalação/upgrade, quantidade, qualidade, receitas, duração, custo e efeitos precisam de design; não efetuar compra, construção, alocação ou contratação real.
 
 **Fronte** informa destino e composição 1–4 antes de entrar; seleção solo explícita e entrada com grupo formado conforme ensaio de rede, sem prometer matchmaking ou exigir composição específica. A confirmação e a transferência são uma operação autorizada; rejeição/falha não cria outra incursão, não substitui membros silenciosamente nem deixa jogadores ativos em dois mapas. O jogador vê se ainda está no hub, transferindo ou já dentro da incursão. Se a rede falhar, apresentar recuperação, não convite para apertar o botão repetidamente.
 
-### F. Conclusão e retorno
+### F. Vitória, janela de extração, conclusão e retorno
+
+A vitória do chefe não é sinônimo de incursão já fechada. A UI destaca a nova fase e evita que o jogador saia sem perceber a possibilidade de coleta. Proposta de interação para validar:
+
+```text
+┌────────── JANELA DE EXTRAÇÃO ──────────┐
+│ Guardião vencido • incursão aberta     │
+│ Tempo restante: [estado autorizado]    │
+│ [Mapa: recursos locais / trabalhador]  │
+│ NPC próprio: [coletando / ameaça]      │
+│ Recursos confirmados: [resumo]         │
+│ [Continuar / proteger]   [Encerrar*]    │
+└────────────────────────────────────────┘
+```
+
+O jogador pode acompanhar o NPC próprio (ex.: minerador), circular por áreas já conhecidas e defender de respawns ocasionais mais fracos, com sinais de ameaça e estado do coletor, sem depender apenas de cor. Exibir marcador de recurso e progresso confirmado, não total prometido. Se não possui coletor ou não quer participar, pode concluir solo sem extração adicional; não transformar o trabalho de guilda em requisito de vitória. *Testar opção de encerrar antecipadamente com confirmação e alternativa de deixar terminar; política de saída automática, retirada dos NPCs e resolução de grupo ficam em aberto. Não definir duração, quantidade, morte/perda de NPC, recompensas, regras de propriedade e coleta pessoal, admissão/reconexão na janela ou punições. Mockup usa tempo/estado simbólico e trabalhador fictício; não simular contagem real como regra.
+
+Após término da fase, interface de conclusão e retorno:
 
 ```text
 ┌──────────────────────────────────────────────────────┐
 │ Incursão encerrada: Cais de Âmbar                     │
 │ [objetivo confirmado / resumo da sessão]             │
-│ [itens/recursos obtidos*]                            │
+│ [recursos extraídos e itens confirmados*]            │
 │ Destino de retorno: [último hub autorizado]          │
 │ [ Voltar ao hub ]                                   │
 │ [estado de retorno / recuperar, se necessário]      │
 └──────────────────────────────────────────────────────┘
 ```
 
-*Só mostrar progresso/loot confirmado pela futura autoridade. Durante prova de rede, um marcador de conclusão sintético; nenhuma moeda, valor de venda, item real ou duplicação de efeito. Uma saída antecipada precisa ser distinguível de conclusão. Depois de retornar, mercado e casa voltam a ser destinos claros: vender o que for negociável, levar recursos aos trabalhadores quando compatíveis, escolher o próximo investimento da guilda compartilhada e preparar outra aventura com qualquer personagem da conta. Não tornar obrigatório visitar cada menu após cada incursão; o jogador decide. Uma dica curta sobre a relação entre ganhos, equipe e novas aventuras basta para a primeira sessão. Resultado econômico, recompensas e regras persistentes ainda em modelagem.
+*Só mostrar progresso/loot confirmado pela futura autoridade. Durante prova de rede, um marcador de conclusão sintético; nenhuma moeda, valor de venda, item real ou duplicação de efeito. Uma saída antecipada precisa ser distinguível de conclusão. Depois de retornar, mercado e casa voltam a ser destinos claros: vender o que for negociável, levar recursos aos trabalhadores/estações produtivas quando compatíveis, escolher o próximo investimento da guilda compartilhada e preparar outra aventura com qualquer personagem da conta. Não tornar obrigatório visitar cada menu após cada incursão; o jogador decide. Uma dica curta sobre a relação entre ganhos, equipe, estações produtivas e novas aventuras basta para a primeira sessão. Exemplo ilustrativo: recurso extraído → fundição/forja ou bancada compatível → produção delegada pelo ferreiro; não declarar receita, qualidade, custo, tempo ou resultado específico. Resultado econômico, recompensas e regras persistentes ainda em modelagem.
 
 ## 4. Estados, controle e erros recuperáveis
 
@@ -244,9 +267,10 @@ Proposta de contexto mínimo na primeira chegada: objetivo de aventura (“Explo
 | Casa ou mercado | Transição/interação autorizada | Navegar e retornar ao hub. Falha mantém acesso válido/estado anterior; não presumir pagamento. |
 | Preparar incursão | Pedido de solo/grupo | Validar destino, tamanho, integrantes e elegibilidade; falha volta ao fronte com explicação. |
 | Transferindo | Reserva/admissão | Destino único confirmado ou recuperação consistente conforme PR #19. Exibir pendente sem duplo clique. |
-| Incursão ativa | Entrada confirmada | Jogar, concluir, abandonar ou perder conexão. Nenhum estado de outra instância. |
+| Incursão ativa | Entrada confirmada | Jogar, vencer chefe e iniciar janela, abandonar ou perder conexão. Nenhum estado de outra instância. |
+| Extração temporária | Vitória sobre chefe | Exibir tempo/estado autorizado, recursos e NPC próprio quando disponível; defender, encerrar antecipadamente (proposta), aguardar término ou recuperar sessão. Sem coletor: concluir sem bônus. Política de fim em aberto; saída não equivale a recompensa duplicada. |
 | Retomada | Perda de transporte | Validar sessão; retomar se elegível ou reconciliar retorno. Não definir morte/posição após desconexão. |
-| Retorno pendente | Conclusão/saída/expiração | Registrar efeito único quando elegível, transferir ao destino autorizado, recuperar resultado se resposta perdida. |
+| Retorno pendente | Janela encerrada/conclusão/saída/expiração | Registrar efeito único quando elegível, transferir ao destino autorizado, recuperar resultado se resposta perdida. |
 | Erro terminal | Incompatibilidade/sem acesso | Voltar a ponto seguro (login/seleção/hub) após confirmação; não afirmar progresso salvo sem prova. |
 
 Requisitos transversais: não expor credenciais, identificadores de sessão ou dados privados em capturas/logs/erros; identidade e titularidade validadas pela autoridade e não pelo cliente. O site apenas consome definições públicas do catálogo. O mockup não promete segurança em produção. Estabelecer foco de teclado visível, tamanho legível, texto junto a indicadores, contraste e navegação sem depender apenas de cor ou ponteiro. Botões de retorno mostram onde levam e não destravam operação pendente; confirmação só para ação com consequência (criação, entrada/saída, futura compra/contratação), evitando janelas a cada clique.
@@ -260,7 +284,8 @@ Requisitos transversais: não expor credenciais, identificadores de sessão ou d
 | Aparência | Seleção de modelos, personalização modular, raça/origem e outros campos; escopo altera custo de arte. | Apenas prévia e espaço reservado aos futuros campos; validar identidade das profissões antes de ampliar customização. |
 | Casa na seleção | Confirmado: casa é sede da guilda pessoal da conta e todos personagens compartilham a progressão. Ainda decidir se a seleção mostra a sede real ou uma representação temática da sede. | Cena temática da sede, sem depender de carregamento do espaço de produção; acesso à sede durante jogo permanece distinto no wireflow. |
 | Hub inicial e último hub | Primeiro local autorizado, mudança, fallback se indisponível, canal, acesso após desconexão. | Véspera como referência de teste, último hub retornado por autoridade; um hub único para prova não valida troca real. |
-| Casa/economia | Confirmado: guilda pessoal e compartilhada, recrutamento e salários de membros/funcionários NPC e produção idle delegada. Pendentes: regras de contratação, salários, tempo/limites, mercado, produção, níveis/equipamentos/inventário. | Placeholders ilustrativos comuns a todos personagens da conta, sem transação; discutir com economia e conteúdo antes de persistir. |
+| Casa/economia | Confirmado: guilda pessoal e compartilhada, recrutamento e salários de membros/funcionários NPC e produção idle delegada. Confirmado também: infraestrutura/mobílias produtivas (forja, fundição e bancadas de qualidades diferentes), ferreiro usa estações para equipamentos/dispositivos. Pendentes: qualidade/upgrade, compatibilidade, regras de contratação, salários, tempo/limites, mercado, produção, níveis/equipamentos/inventário. | Placeholders ilustrativos comuns a todos personagens da conta, sem transação; discutir com economia e conteúdo antes de persistir. |
+| Extração pós-chefe | Confirmada janela temporária com NPCs próprios, coleta e proteção. Pendentes: tempo, quantidade, regras de fim/retirada, recursos por guilda, reconexão, consequências sobre trabalhador. | Estados simbólicos antes de qualquer timer; encerrar cedo e aguardar término, opção sem coletor. |
 | Grupo | Solo explícito, convite/grupo formado ou busca automática, entrada tardia, desistência. | Solo/grupo já constituído para ensaio de rede #19; formação/escala posteriores. |
 
 ## 6. Cortes incrementais para André
@@ -271,6 +296,7 @@ Requisitos transversais: não expor credenciais, identificadores de sessão ou d
 | UX-B • mockup navegável | Futuro protótipo de caixas com login fictício, três estados da lista, quatro cartões, criação e retorno; sem dados reais. | Consegue achar “Criar” em uma conta vazia? Qual profissão você escolheria e por quê? Consegue voltar sem perder o rascunho, identificar qual personagem está ativo e perceber que a guilda é a mesma ao alternar personagens? | Realizar quatro jornadas (vazia, personagem existente, troca de personagem sem reiniciar progressão da guilda, falha) sem explicação; registrar cliques, confusão, leitura e comportamento de foco. Não expandir para economia antes disso. |
 | UX-C • seleção/hub local | UE validado #1; cena simples de casa, avatar fictício e único hub com marcos; estado simulado sinalizado. | A cena parece uma casa ou uma tela de menu? Ao entrar, reconhece último hub? Encontra casa, mercado, fronte sem mapa explicativo? | Chegar ao fronte e voltar à casa por rotas compreensíveis; avaliar câmera e proporções antes de arte final. Ainda não é multiplayer/autenticação. |
 | UX-D • ciclo expedição e volta | Integração de corte jogável do cais #18 após dependências; resultado sintético e retorno ao hub. | O que trouxe de útil da incursão? Mercado/sede parecem consequência natural e a progressão comum fica compreensível ao alternar personagem? Quer preparar outra incursão ou sente que está fazendo tarefas administrativas? | Percorrer entrada→incursão→retorno→casa/mercado sem obrigação de transação real. Iterar motivação e sinalização. |
+| UX-D2 • extração e sede | Futuro mockup da fase pós-vitória + nó/NPC próprios sintéticos + tela de recursos e estações de produção. | Ao vencer, percebeu que ainda há uma janela? Consegue decidir entre proteger coletor e encerrar, inclusive sem coletor? Entende o destino do recurso e compatibilidade com ferreiro/estação? | Testar saída cedo, término, retorno sem coletor e reconciliação de recurso, sem duração/quantidade/dano/perda de trabalhador definidos. | 
 | UX-E • validação em mundo conectado | Futuro teste NET-DES-01; identidades sintéticas, hub público e duas instâncias. | Sabe quando ainda está na praça e quando entrou com o grupo? Após falha de conexão reconhece o que está recuperando? A entrada/saída mantém continuidade? | Só afirmar comportamento multiplayer após evidência autorizada de 1–4, isolamento e reconciliação; testar estados de erro antes de ampliar conteúdo. |
 
 **Ficha da sessão:** SHA/versão do protótipo, tela inicial, objetivo declarado sem instruir o caminho, número de cliques/voltas, texto que gerou dúvida, tarefa concluída/abandonada, escolha de profissão e motivo, percepção de lugar e de continuidade, o que simplificaria. Capturar imagens apenas com consentimento, usando dados sintéticos. Em cada incremento futuro fornecer instrução específica de execução e limites da build; se não houver Unreal ou mockup navegável, dizer “não jogado” e não avançar com alegação de aceite.
