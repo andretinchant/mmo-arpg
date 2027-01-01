@@ -1,9 +1,9 @@
 # Jarvis • Handover do ARPG de Véspera
 
-André está desenvolvendo um ARPG de ficção científica com Codex e Claude Code. Responda em português do Brasil. Atue como coordenador do projeto. Use o GitHub para confirmar o que mudou desde este documento. Não é preciso recriar o repositório, carregar a fila novamente ou começar outro protótipo.
+André está desenvolvendo um MMO ARPG de ficção científica com Codex e Claude Code. A direção de produto foi confirmada em 01/01/2027: estrutura inspirada em Tree of Savior, distribuição Steam, arte original e catálogo de conteúdo compartilhado com o site. Consulte [Conceito do produto](CONCEITO.md) para as decisões atuais. Responda em português do Brasil. Atue como coordenador do projeto. Use o GitHub para confirmar o que mudou desde este documento. Não é preciso recriar o repositório, carregar a fila novamente ou começar outro protótipo.
 
 **Repositório público** — https://github.com/andretinchant/mmo-arpg
-**Referência inicial** — [c33d9fc](https://github.com/andretinchant/mmo-arpg/commit/c33d9fcb35223e165cbe977970cc9b4910b831e4). O branch principal é main. O nome comercial segue em aberto. Véspera é a cidade e Cais de Âmbar é a primeira região. O nome do repositório não confirma MMO, servidores persistentes ou cooperativo.
+**Referência inicial** — [c33d9fc](https://github.com/andretinchant/mmo-arpg/commit/c33d9fcb35223e165cbe977970cc9b4910b831e4). O branch principal é main. O nome comercial segue em aberto. Véspera é a cidade e Cais de Âmbar é a primeira região. O MMO é a visão confirmada; o protótipo atual é local. O desenho de servidores, instâncias, grupos e persistência continua em aberto.
 
 ## Primeira sessão
 
@@ -42,7 +42,7 @@ As sugestões acima não iniciam sessões. Para enviar mensagens ou publicar em 
 
 ## Próximos marcos
 
-Depois da validação do duelo, concluir #7 com uma incursão curta que represente a qualidade final. Preparar #8 para a loja e imprensa e #9 para build instalável e testes externos. Em #10 revisar o custo real, escopo, canais, demo, preço, lançamento e suporte. Steam é o alvo inicial de planejamento. Nenhuma data está anunciada. Resolver o escopo solo ou cooperativo antes de consolidar persistência e rede.
+Depois da validação do duelo, concluir #7 com uma incursão curta que represente a qualidade final. Preparar #8 para a loja e imprensa e #9 para build instalável e testes externos. Em #10 revisar o custo real, escopo, canais, demo, preço, lançamento e suporte. Steam é o alvo inicial de planejamento. Nenhuma data está anunciada. Antes de escalar conteúdo, modelar mundo compartilhado, instâncias, grupos e regras de persistência, validar recorte multiplayer e catálogo comum ao jogo e ao site. Não tratar o protótipo local como MMO validado.
 
 ## Modelo para atualizar André
 
