@@ -171,6 +171,23 @@ void ACaisPawn::BuildCast(){
   double A=I*UE_DOUBLE_PI/12;
   Part(Pulse,0,{100*std::cos(A),100*std::sin(A),0},{5,22,8},Mint,FRotator(0,15.*I,0));
  }
+ // Marcadores exclusivos do ensaio G: linha (largura física), guarda e cansaço.
+ LineCue=Group(Root);
+ // Coordenadas locais: +X = frente; dimensões unitárias escaladas em Refresh.
+ Part(LineCue,0,{50,49,0},{100,2,5},Red);
+ Part(LineCue,0,{50,-49,0},{100,2,5},Red);
+ Part(LineCue,0,{98,0,0},{4,100,5},Red);
+ for(int J=1;J<5;J++)Part(LineCue,0,{20.*J,0,0},{3,100,4},Red);
+ ImpactCue=Group(Root);
+ for(int J=0;J<8;J++)Part(ImpactCue,1,{6.25+12.5*J,0,0},{14,42.-4*J,20.-1.5*J},TEXT("DD6941"));
+ GuardCue=Group(Root);
+ RecoveryCue=Group(Root);
+ for(int J=0;J<12;J++){
+  const double A=J*UE_DOUBLE_PI/6;
+  const FVector Pnt{115*std::cos(A),115*std::sin(A),0};
+  Part(GuardCue,0,Pnt,{14,48,7},Gold,FRotator(0,30.*J,0));
+  Part(RecoveryCue,0,Pnt,{7,32,5},Mint,FRotator(0,30.*J,0));
+ }
  for(int I=0;I<7;++I){
   bool Big=G.enemies[I].boss();
   auto* N=Foes[I]=Group(Root);
@@ -226,12 +243,29 @@ void ACaisPawn::Refresh(float Dt){
   Foes[I]->SetVisibility(E.hp>0&&Visible,true);
   Foes[I]->SetRelativeLocation(Loc(E.p,E.floor*6+.06+E.hit));
   auto Vect=G.p-E.p;
-  Foes[I]->SetRelativeRotation(FRotator(E.hit*180,FMath::RadiansToDegrees(std::atan2(Vect.x,Vect.y)),E.wind*23));
+  const bool Locked=I==0&&(G.lineWarning()||(G.guardCycle()&&G.lineImpact>0));
+  if(Locked)Vect=G.lockedFacing;
+  const double Tilt=I==0&&G.guardCycle()&&G.phase==Phase::Recover?-20.:E.hit*180;
+  Foes[I]->SetRelativeRotation(FRotator(Tilt,FMath::RadiansToDegrees(std::atan2(Vect.x,Vect.y)),E.wind*23));
   Nets[I]->SetVisibility(E.hp>0&&Visible&&E.net>0,true);
   Warnings[I]->SetRelativeScale3D(FVector(G.tier?G.radius()/1.55:1.));
-  Warnings[I]->SetVisibility(E.hp>0&&E.wind>0&&G.floor==E.floor,true);
+  Warnings[I]->SetVisibility(E.hp>0&&E.wind>0&&G.floor==E.floor&&!(I==0&&G.lineWarning()),true);
   Warnings[I]->SetRelativeLocation(Loc(E.aim,E.floor*6+.17));
  }
+ const auto& Enemy=G.enemies[0];
+ const bool TrialAlive=G.guardCycle()&&Enemy.hp>0&&G.hp>0&&!G.won;
+ LineCue->SetVisibility(G.lineWarning()&&Enemy.hp>0&&G.hp>0&&!G.won,true);
+ LineCue->SetRelativeLocation(Loc(G.lockedOrigin,G.floor*6+.20));
+ LineCue->SetRelativeRotation(FRotator(0,FMath::RadiansToDegrees(std::atan2(G.lockedFacing.x,G.lockedFacing.y)),0));
+ LineCue->SetRelativeScale3D(FVector(G.trialConfig.lineLength,2*G.trialConfig.lineHalfWidth,1));
+ ImpactCue->SetVisibility(TrialAlive&&G.lineImpact>0,true);
+ ImpactCue->SetRelativeLocation(Loc(G.lockedOrigin,G.floor*6+.50));
+ ImpactCue->SetRelativeRotation(FRotator(0,FMath::RadiansToDegrees(std::atan2(G.lockedFacing.x,G.lockedFacing.y)),0));
+ ImpactCue->SetRelativeScale3D(FVector(G.trialConfig.lineLength,1,1));
+ GuardCue->SetRelativeLocation(Loc(Enemy.p,G.floor*6+.20));
+ GuardCue->SetVisibility(TrialAlive&&G.phase==Phase::Guard,true);
+ RecoveryCue->SetRelativeLocation(Loc(Enemy.p,G.floor*6+.20));
+ RecoveryCue->SetVisibility(TrialAlive&&G.phase==Phase::Recover,true);
  FVector Target=V+FVector(0,0,65)-Cam->GetRelativeRotation().Vector()*3750;
  Cam->SetRelativeLocation(Dt>0?FMath::VInterpTo(Cam->GetRelativeLocation(),Target,Dt,14):Target);
 }
@@ -240,8 +274,12 @@ void ACaisPawn::Tick(float DeltaSeconds){
  auto* PC=Cast<APlayerController>(GetController());if(!PC||!PC->IsLocalController())return;
  auto Down=[PC](FKey Key){return PC->IsInputKeyDown(Key);};
  auto Tap=[PC](FKey Key){return PC->WasInputKeyJustPressed(Key);};
- if(Tap(EKeys::T)||Tap(EKeys::One)||Tap(EKeys::Two)||Tap(EKeys::Three)||Tap(EKeys::R)){
-  G.start(Tap(EKeys::T)?(G.tier?0:1):Tap(EKeys::One)?1:Tap(EKeys::Two)?2:Tap(EKeys::Three)?3:G.tier);Paused=false;ShowMap=false;Refresh(0);return;}
+ if(Tap(EKeys::T)||Tap(EKeys::G)||Tap(EKeys::One)||Tap(EKeys::Two)||Tap(EKeys::Three)||Tap(EKeys::R)){
+  const int Tier=Tap(EKeys::One)?1:Tap(EKeys::Two)?2:Tap(EKeys::Three)?3:G.tier;
+  if(Tap(EKeys::T))G.start(G.tier?0:1);
+  else if(Tap(EKeys::G))G.start(G.tier?G.tier:1,G.guardCycle()?Porto::Trial::Baseline:Porto::Trial::GuardCycle);
+  else G.start(Tier,G.trial);
+  Paused=false;ShowMap=false;Refresh(0);return;}
  if(Tap(EKeys::P))Paused=!Paused;
  if(!G.tier&&Tap(EKeys::M))ShowMap=!ShowMap;
  if(Paused||ShowMap)return;
@@ -298,9 +336,17 @@ void ACaisHUD::DrawHUD(){
  else Task=S.module?TEXT("Volte ao elevador oeste, no fronte."):TEXT("Atravesse o cais a leste. Suba pelo elevador.");
  if(S.tier){
   Task=S.opening>0?TEXT("Guarda aberta! Acerte o martelo."):S.enemies[0].wind>0?(S.sweep?TEXT("Varredura • recue e volte"):TEXT("Estocada • saia de lado")):TEXT("Atraia o golpe. Um erro abre a guarda.");
+  if(S.guardCycle()){
+   switch(S.phase){
+    case Phase::Approach:Task=TEXT("Atraia o polvo. Prepare a esquiva.");break;
+    case Phase::Guard:Task=TEXT("DEFESA • posicione-se; proteja a sua vida");break;
+    case Phase::Tell:Task=TEXT("TENTÁCULO • saia da linha vermelha");break;
+    case Phase::Recover:Task=TEXT("CANSADO • volte e contra-ataque");break;
+   }
+  }
  }
  DrawRect(Ink,W-493*K,18*K,473*K,69*K);
- Label(S.tier?FString::Printf(TEXT("DUELO %d    /    %.1f s    /    %d esquivas"),S.tier,S.timer,S.avoided):TEXT("INCURSÃO  01     /     ")+FString(S.floor==2?TEXT("ECLUSA"):S.floor?TEXT("PASSARELA"):TEXT("FRENTE")),W-475*K,28*K,Teal);
+ Label(S.tier?(S.guardCycle()?FString::Printf(TEXT("GUARDA %d    /    %.1f s    /    %d esquivas"),S.tier,S.timer,S.avoided):FString::Printf(TEXT("DUELO %d    /    %.1f s    /    %d esquivas"),S.tier,S.timer,S.avoided)):TEXT("INCURSÃO  01     /     ")+FString(S.floor==2?TEXT("ECLUSA"):S.floor?TEXT("PASSARELA"):TEXT("FRENTE")),W-475*K,28*K,Teal);
  Label(Task,W-475*K,53*K,White);
  auto V=S.goal()-S.p;
  if(!S.tier&&V.len()>2.2&&S.travel<=0){
@@ -325,6 +371,10 @@ void ACaisHUD::DrawHUD(){
    DrawRect(Ink,W/2-150*K,120*K,300*K,9*K);
    DrawRect(Tint(Red),W/2-150*K,120*K,300*K*(1-Enemy.wind/S.signal()),9*K);
   }
+  if(S.guardCycle()&&S.phase==Phase::Guard){
+   DrawRect(Ink,W/2-150*K,120*K,300*K,9*K);
+   DrawRect(Amber,W/2-150*K,120*K,300*K*(1-S.phaseTime/S.trialConfig.guard),9*K);
+  }
   Hint=S.opening>0?FString::Printf(TEXT("Contra-ataque   %.1f s"),S.opening):S.shield>0?TEXT("Bloqueado pela concha"):TEXT("");
  }
  if(!Hint.IsEmpty()){
@@ -334,7 +384,7 @@ void ACaisHUD::DrawHUD(){
  DrawRect(Ink,0,H-78*K,W,78*K);
  auto Cool=[](double T)->FString{return T>0?FString::Printf(TEXT(" %.1fs"),T):FString(TEXT(" OK"));};
  Label(FString(TEXT("WASD  Mover     J / Clique  Martelo     Espaço  Esquiva"))+Cool(S.rollCD)+TEXT("     Q  Rede do drone")+Cool(S.netCD)+(S.module?FString(TEXT("     F  Puxar rede"))+Cool(S.pullCD):FString(TEXT("     F  Bloqueado"))),W/2,H-65*K,White,1.f,true);
- Label(S.tier?TEXT("1 / 2 / 3   Ritmo         T   Voltar ao cais         R   Repetir         P   Pausa"):TEXT("E  Interagir       M  Mapa       T  Duelo       P  Pausa       R  Reiniciar"),W/2,H-35*K,Dim,.97f,true);
+ Label(S.tier?TEXT("1 / 2 / 3 Ritmo    G Guarda / Original    T Cais    R Repetir    P Pausa"):TEXT("E Interagir    M Mapa    T Duelo    G Guarda experimental    P Pausa    R Reiniciar"),W/2,H-35*K,Dim,.97f,true);
  if(Player->ShowMap){
   DrawRect(Ink,0,0,W,H);
   Label(TEXT("CAIS DE ÂMBAR    /    M para voltar"),W/2,H/2-245*K,Amber,1.5f,true);
