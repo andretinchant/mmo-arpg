@@ -31,6 +31,33 @@ Quatro profissões iniciais já discutidas: combatente, químico, engenheiro e m
 
 Não foram definidos ainda: criação de personagem, raça/origem jogável, especializações, progressão, equipamentos, habilidades, composição dos grupos, economia e regras de aquisição. Essas decisões serão documentadas antes de expandir conteúdo.
 
+## Loop central confirmado — personagem, hub, casa e incursões
+
+1. **Entrada no jogo:** tela de login; opção de criar personagem escolhendo entre as quatro profissões iniciais (combatente, químico, engenheiro e médico de nanomáquinas). Seleção dos personagens criados numa cena de casa, como referência de experiência. Ao escolher e entrar, carregar o personagem na cidade-hub em que estava logado por último. Identidade, aparência, quantidade de slots e recuperação de sessão ficam para modelagem.
+2. **Cidade-hub compartilhada:** o jogador circula pela cidade junto de outros jogadores, acessa o mercado e os pontos de interesse, e tem acesso à sua casa. A cidade conecta o mundo público, a economia, a base e as incursões privadas.
+3. **Casa como centro de progressão:** não apenas cosmético. O jogador contrata NPCs para trabalhar em sua casa e assume o pagamento de seus salários. Em vez de executar pessoalmente toda produção, desenvolve uma equipe. NPCs melhores podem produzir mais rápido, gerar qualidade superior, conceder buffs ou ampliar o que o jogador obtém, conforme o tipo e as características do contratado. A lista de funções e regras de produção será definida em design.
+4. **Expedição e renda:** sair do hub para incursões solo ou em grupo de até quatro, conquistar recursos/itens, retornar ao hub e comercializar o que foi obtido. A renda sustenta a equipe e permite contratar trabalhadores melhores; a equipe melhora a capacidade de produção e as próximas aventuras.
+5. **Reinvestimento:** escolher entre contratar, pagar, substituir e melhorar a equipe e aplicar recursos em outras formas de progressão. A decisão econômica e a construção pessoal são parte da identidade do jogador.
+
+```text
+Login → criar/escolher personagem → último hub público
+        ↓
+  Casa / contratar e pagar NPCs ↔ mercado
+        ↑                       ↓
+    melhorias, buffs, produção ← recursos e renda
+        ↑                       ↓
+        └──── retorno ← incursão solo ou grupo (1–4)
+```
+
+### Decisões ainda abertas (não assumir)
+
+- Casa vinculada à conta, ao personagem ou outra estrutura? A casa de seleção é a mesma casa de produção ou somente a identidade visual da seleção?
+- Onde e como descobrir/contratar NPCs, especialidades, qualidade/raridade, slots/equipe e evolução? Mercado de NPCs ou recrutamento só por gameplay? Como o jogador troca uma pessoa?
+- Salários: moeda, periodicidade, tempo online/offline, aviso, carência e consequência da inadimplência. Evitar transformar ausência ocasional em punição arbitrária; testar se a manutenção incentiva, e não obriga, a jogar. Não implementar dívida, demissão ou pagamento automático antes de decidir regras.
+- Produção: receitas, insumos, duração, qualidade, capacidade, entrega e efeitos de NPCs; definir limites de buffs e contribuição para economia e combate.
+- Mercado: preço de NPC, comércio entre jogadores ou venda ao NPC, taxas, oferta/demanda, mecanismos contra inflação/abuso e o que será negociável.
+- A casa e sua equipe são progresso permanente; política de progressão entre personagens e recuperação deve ser modelada antes de consolidar persistência.
+
 ## 4. Jogo, site e database: uma fonte de verdade
 
 O site será parte do produto, não apenas uma landing page. O catálogo/enciclopédia deverá apresentar informações do jogo que também existem e são usadas no jogo. **Não manter duas fichas divergentes do mesmo item, profissão ou criatura.**
@@ -39,8 +66,8 @@ Proposta de organização lógica (não é escolha de tecnologia, esquema físic
 
 | Camada | Responsabilidade |
 |---|---|
-| Catálogo de conteúdo | Identidade estável, definições, relações, versões, traduções, referências a arte e regras de divulgação de conteúdo. Ex.: itens, profissões, habilidades, criaturas, regiões, incursões, recursos, receitas e missões; categorias finais dependem de design. |
-| Estado persistente dos jogadores | Personagens, inventários, progresso, relações sociais e transações quando essas regras forem definidas. Acesso autenticado, autoridade do servidor; não publicar esse banco no site. |
+| Catálogo de conteúdo | Identidade estável, definições, relações, versões, traduções, referências a arte e regras de divulgação de conteúdo. Ex.: itens, profissões, habilidades, criaturas, regiões, incursões, recursos, receitas, missões e definições públicas de trabalhadores NPC; categorias finais dependem de design. |
+| Estado persistente dos jogadores | Personagens, último hub, inventários, progresso, casa, trabalhadores NPC contratados, ordens de produção, salários e transações quando essas regras forem definidas. Acesso autenticado, autoridade do servidor; não publicar esse banco no site. |
 | Operação do MMO | Sessões, instâncias, telemetria, moderação, auditoria, segurança e observabilidade. Dados operacionais e pessoais não pertencem à enciclopédia pública. |
 | Cliente Unreal | Apresentação, controles, animação, consulta de conteúdo e resposta ao estado autorizado pelo servidor. Catálogo/versionamento compatível com a build. |
 | Site | Apresentação do jogo, diário, enciclopédia/pesquisa, guias e página Steam quando disponível. Consultar apenas conteúdo público aprovado por interface própria. |
