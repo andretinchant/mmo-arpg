@@ -8,7 +8,7 @@ Em 2061, duas realidades se sobrepõem no cais. Robôs militares seguram o front
 
 **Diferencial:** caminhos que se vêem de cima/baixo antes de poder utilizá-los, combate de contato que exige leitura, retorno que recompensa conhecimento espacial e uma mudança visível do ambiente. Não é necessário fazer um mapa grande, inflar HP ou transformar cada passo numa fila de monstros.
 
-**Fronteira MMO:** território público compartilhado, com outros jogadores visualizáveis no fronte; ingresso deliberado na incursão privada de 1–4 jogadores. O mapa público não se esvazia/fecha quando um grupo termina a instância. Protótipo atual é apenas solo local. Para o primeiro ensaio, testar a rota solo em UE; depois testar a mesma sequência em instância de 2 e 4 clientes quando a fundação de rede existir. Não simular outros jogadores como se multiplayer estivesse pronto.
+**Fronteira MMO:** cidade-hub pública compartilhada (último hub autorizado do personagem); a partir dela, mercado, casa e caminho ao fronte com outros jogadores visíveis. O jogador escolhe sair do hub para ingressar deliberadamente na incursão privada de 1–4 jogadores. O mapa público não se esvazia/fecha quando um grupo termina a instância. Ao selar, a interface indica conclusão, recursos/itens obtidos (quando houver regras aprovadas; por enquanto marcador sintético) e retorno ao hub. O jogador pode comercializar seus achados no mercado, levar à casa recursos compatíveis e reinvestir a renda na equipe de NPCs que trabalha para ele. A progressão da casa liga o resultado da incursão à próxima aventura; não definir custo, salários, slots, preços, loot ou políticas de comércio neste documento. Protótipo atual é apenas solo local. Para o primeiro ensaio, testar a rota solo em UE; depois testar a mesma sequência em instância de 2 e 4 clientes quando a fundação de rede existir. Não simular outros jogadores como se multiplayer estivesse pronto.
 
 ## 2. Referência visual e topologia
 
@@ -20,7 +20,8 @@ A leitura proposta dos números da arte (também adotada na prévia web do PR #1
 
 ```mermaid
 flowchart TD
-  P["Fronte público / mapa compartilhado"] --> I["Ingresso explícito / instância 1–4"]
+  P["Último hub público / casa e mercado"] <-->|"caminho ao fronte"| O["Fronte público"]
+  O --> I["Ingresso explícito / instância 1–4"]
   subgraph H0["0 m • cais inferior (marcos 1–3)"]
     A["1. Fronte privado / marco de retorno"] <--> B["2. Praça da ponte / caminho conhecido"]
     B <--> C["3. Pátio dos contêineres / primeiro duelo"]
@@ -42,7 +43,7 @@ flowchart TD
     Z -->|"desafio vencido + interação"| K["Incursão selada / saída"]
   end
   W -->|"somente após recuperar indutor"| Y
-  K -->|"retorno explícito"| P
+  K -->|"retorno explícito / resultado da incursão"| O
 ```
 
 Corte espacial simplificado (os caminhos se cruzam em projeção, não em colisão; setas verticais mostram transições):
@@ -72,7 +73,7 @@ Meta provisória de primeira visita: 15–25 min (faixas de tempo abaixo somam 1
 | 3. Passarela e estação (3–5 min) | Subida revela a praça já visitada e a estrutura invasora sobre o porto. A estação contém o indutor recuperável, que restabelece acesso ao equipamento de serviço local. | Subir pelo elevador leste; andar norte/oeste/sul sobre a rota vista antes. Recuperar o módulo mediante interação; ver saída de retorno antes de ativá-la. | Marco visual de estação, rótulo/forma do indutor, mensagem "elevador oeste disponível" e mudança de sinal. Um alvo de treino opcional explica efeito da engenheira sem tutorial longo. |
 | 4. Retorno (2–3 min) | O local conhecido deixa de ser obstáculo. A praça recebe o jogador por via mais rápida, com nova perspectiva e uso do módulo. | Escolher a descida de 6 m (atalho sinalizado) ou descer pelo elevador leste; ambas chegam ao oeste. Proposta de queda com impacto como recompensa, não requisito de dano. | Ver aterrissagem antes de confirmar, silhueta da praça reconhecível, resposta sonora/visual ao pouso. Ao passar pelo elevador oeste, ícone de indução ativo. Sem respawn artificial só para alongar caminho. |
 | 5. Patamar superior e eclusa (4–7 min) | A eclusa é o objetivo que se viu de baixo; um condutor e criatura companheira testam leitura em dupla, depois o guardião exige usar conhecimento adquirido. | Subir oeste após indutor. Posicionamento e prioridade de ameaças mudam; primeiro ensaio da dupla com no máximo um ataque comprometido por vez. Rota acessível com uma profissão. Guardião antes do controle, não por vida inflada. | Sinais distinguíveis da dupla, espaço para recuar, abertura perceptível. O feedback de "guardião em combate" explica o acesso bloqueado ao fechamento. Depois de vencer, ação de selar. |
-| 6. Fechamento (1–2 min) | Jogador encerra o problema local; a consequência representa seu feito, sem explicar tudo sobre as realidades. | Interação deliberada com controle e saída, alternativa de revisar a vista antes de sair. Não definir loot/recompensa persistente neste documento. | Silêncio após luta, efeito local de estabilização e indicação de conclusão; olhar para trás permite reconhecer o cais e ponte. Retorno ao fronte público quando confirmado. |
+| 6. Fechamento (1–2 min) | Jogador encerra o problema local; a consequência representa seu feito, sem explicar tudo sobre as realidades. | Interação deliberada com controle e saída, alternativa de revisar a vista antes de sair. Exibir resumo do que foi obtido e opções de retorno, sem definir loot/recompensa persistente neste documento. | Silêncio após luta, efeito local de estabilização e indicação de conclusão; olhar para trás permite reconhecer o cais e ponte. Retorno pelo fronte ao hub público, com mercado e casa acessíveis; não creditar recompensa duas vezes. |
 
 **Regra narrativa:** as estruturas calcificadas, animais e possíveis condutores sugerem ecologia sem declarar sua origem ou domínio sobre outras espécies. Hipóteses humanas podem estar erradas; evitar legendas definitivas. A narrativa do portão é legível pelo ambiente antes de depender de diálogo.
 
