@@ -11,6 +11,16 @@ Use o Unreal 5.9 e `Iniciar.bat` conforme LEIA-ME, em clone **separado** da buil
 - **1 / 2 / 3**: escolha do ritmo na variante atual. **R**: repetir a variante e o ritmo. **P**: pausa.
 - **WASD/setas**, **J/clique esquerdo**, **Espaço** para esquiva e **Q** para rede permanecem. F continua reservado ao indutor no percurso.
 
+## Ensaio humano (André) — executar antes de ler as hipóteses e medições abaixo
+
+**Para quem facilita:** mostre só os controles até aqui. Não revele antecipadamente a solução lateral, os nomes/tempos das fases, a geometria exata nem os resultados dos bots. O HUD e os sinais do próprio jogo fazem parte do teste. O relato espontâneo vem primeiro; as comparações dirigidas vêm depois.
+
+1. **Pré-checagem dos controles no UE:** antes de iniciar a luta, confirme movimento lateral nos dois sentidos, ida e volta, em espaço livre (A/D e também as setas esquerda/direita). Confirme que o personagem começa e para de mover quando esperado. Se WASD não responder de modo confiável, repita com as setas; registre método de controle e eventual problema. Não contabilize tentativa com entrada falha como derrota ou erro de leitura.
+2. Escolha o mesmo ritmo para ambas as variantes (2 sugerido primeiro). Faça três tentativas em T original e três em G, alternando a ordem para reduzir aprendizado. Não misture combate do mapa, animação final ou equipamento. Por tentativa, registre vitória/derrota, HP final, tempo HUD, evitados/bloqueados e estratégia observada; não sugira rota ou habilidade durante a luta.
+3. **Antes de explicar a solução**, pergunte de forma aberta: o que o inimigo pareceu fazer antes, durante e depois do ataque? Para onde achou que o ataque ia? O que fez para sobreviver e por quê? Quando decidiu voltar a atacar? Houve momento em que só pôde esperar? Anote a interpretação espontânea e quais sinais foram percebidos. Só então pergunte especificamente se reconheceu a defesa, o cansaço e se Q/Espaço ajudaram. Não trate ausência de vitória como ausência de leitura.
+4. **Verificações dirigidas, separadas das seis tentativas espontâneas:** em G, observe aproximação frontal e pelo flanco durante a guarda; confira se a direção acompanha até o compromisso e permanece travada durante o preparo, inclusive ao passar para o outro lado. Compare recuar em linha, sair sucessivamente pelos dois lados e aproximar de novo. Observe no UE a borda lateral e o extremo da faixa: posições claramente dentro, claramente fora e próximas ao limite no instante do impacto, incluindo a esquiva. Registre se o dano parece coerente com a marcação visível; não declare precisão métrica ou teste da igualdade exata de ponto flutuante a partir da imagem. Em uma tentativa, erre deliberadamente a esquiva e observe recuperação/contra-ataque.
+5. Capture apenas a janela do jogo e o HUD após build e autorização. Compare o relato humano com a tabela sintética **depois** de registrá-lo. Se a janela parecer fácil demais ou o posicionamento repetitivo, ajustar a configuração ou avaliar variação de sequência/flanco em outra issue; não introduzir HP artificial.
+
 ## O ciclo experimental
 
 | Fase | Hipótese / sinal | Resposta |
@@ -45,12 +55,4 @@ Políticas a 120 passos/s: parado segurando ataque; recuar até 4,6 m após 0,25
 
 Recuar até 8,4 m **ainda vence G no ritmo 1** com 100 HP e 15,34 s, mas perde nos ritmos 2 e 3. Portanto a leitura lateral é uma opção mais eficiente nessa política, não uma prova de que todo recuo é impossível nem de que o combate está equilibrado. Em G, a leitura passa 4,65 s (todos os ritmos) na soma dos estados de defesa/pausa fechada e 4,20 / 2,60 / 1,50 s já fora da ameaça durante preparação. São proxies do tempo disponível à decisão, não prova de tédio. Todos os bots que ficaram parados morreram.
 
-## Ensaio humano (André)
-
-1. Antes de testar G, compare **T original** com o mesmo ritmo. Não misture combate do mapa, animação final ou diferenças de equipamento.
-2. Escolha ritmo (2 sugerido primeiro), faça três tentativas em A e três em G, alternando a ordem para reduzir aprendizado. Registre por tentativa: vitória/derrota, HP final, tempo HUD, evitados/bloqueados e estratégia (lado, recuo, esquiva ou combinação).
-3. Pergunte após cada tentativa: reconheceu DEFESA antes do ataque? Conseguiu prever para onde o tentáculo ia? A faixa parecia coincidir com o dano? Percebeu cansaço sem ler HUD? Precisou se mover/pensar ou só aguardar? Qual uso de Q/Espaço fez diferença?
-4. Uma vez observado, teste deliberadamente recuar em linha versus sair de lado e aproximar de novo. Não exija que o jogador conheça os parâmetros. Em uma tentativa simule errar a esquiva e observar o resultado.
-5. Capture HUD e sequência real só depois de build e aprovação. Se a janela parecer fácil demais ou o posicionamento parecer repetitivo, ajustar a configuração ou avaliar variação de sequência/flanco em outra issue; não introduzir HP artificial.
-
-**Gates:** validar compilação Win64 no Unreal 5.9, abrir Iniciar.bat, conferir T/G/1–3/R, efetiva largura/pulso visual, HUD e ausência de marcadores no mapa e baseline. Verificar com André a sensação e a dificuldade. Não integrar ao mapa nem portar ao serviço multiplayer antes da decisão e revisão; #6 e #5 seguem separadas. Sem publicação ou merge automático.
+**Gates:** validar compilação Win64 no Unreal 5.9, abrir Iniciar.bat, conferir T/G/1–3/R, movimento lateral nos dois sentidos (alternativa por setas), aproximação/flanco, coerência das bordas/pulso visual, HUD e ausência de marcadores no mapa e baseline. Verificar com André a sensação e a dificuldade. Não integrar ao mapa nem portar ao serviço multiplayer antes da decisão e revisão; #6 e #5 seguem separadas. Sem publicação ou merge automático.
