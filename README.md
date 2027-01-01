@@ -1,5 +1,5 @@
 # ARPG de Véspera • projeto MMO | protótipo UE 5.9
-Véspera, 2061. MMORPG de ação em câmera elevada, com referência estrutural em Tree of Savior, arte original e distribuição pretendida na Steam. Nome comercial em aberto. Cais de Âmbar é a primeira incursão; o código atual é um protótipo local, não um MMO funcional.
+Véspera, 2061. MMORPG de ação em câmera elevada, com referência estrutural em Tree of Savior, arte original e distribuição pretendida na Steam. Nome comercial em aberto. Cais de Âmbar é a primeira incursão; o código atual é um protótipo local, não um MMO funcional. Mapas públicos compartilhados; incursões instanciadas solo ou em grupos de até quatro. Levels seguem lógica de exploração, desbloqueio e retorno.
 
 [Conceito do produto](docs/CONCEITO.md) • [Compilar e jogar](LEIA-ME.md) • [Direção e marcos](docs/PLANO.md) • [Trabalho compartilhado](AGENTS.md) • [Website](site/BRIEF.md)
 
