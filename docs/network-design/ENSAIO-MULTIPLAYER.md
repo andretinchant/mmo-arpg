@@ -24,6 +24,18 @@
 | N09 — conclusão idempotente | G1 conclui e recebe marcador sintético por integrante elegível; E ainda não concluiu I2. Descartar resposta após confirmação, reenviar a mesma operação e tentar nova chave para mesma conclusão. E conclui I2 de forma legítima. | Uma conclusão efetiva por execução e incremento exatamente uma vez por integrante elegível; E não recebe marcador de I1. Retentativa não gera efeito adicional. Rejeitar/retornar resultado anterior para nova chave vinculada ao mesmo evento; conferir estado autorizado, não só mensagens de UI. |
 | N10 — retorno e reentrada | Retornar G1 e E; confirmar coexistência em P, mover A/E. Repetir pedido de retorno. Iniciar nova incursão em grupo de dois ou três e sair antes de concluir. | Retorno único por membro ao hub autorizado registrado P (não à localização ficcional transitória da incursão); interação pública novamente visível; nova execução tem bloqueio fechado independentemente da anterior, admite 2/3, saída antecipada não incrementa marcador, instâncias desocupadas são liberadas após a janela e reconciliação. |
 
+## Extensão posterior: fase pós-boss
+
+O recorte inicial N01–N10 usa conclusão e retorno controlados. A direção confirmada às 19h12 adiciona uma fase de extração antes do encerramento real: o boss concluído não é o mesmo evento que fechar a incursão. Não requer NPCs, loot de mercado ou produção real para fechar NET-DES-01; a extensão N11–N13 é proposta para a futura tarefa que integrar economia/coletores e fechamento. Um marcador na prova de rede pode representar a nova fase, sem alegar coleta implementada.
+
+| Caso | Passos | Resultado verificável |
+|---|---|---|
+| N11 — fase e isolamento | Em I1 concluir boss enquanto I2 não concluiu; tentar despacho na fase errada ou com ocorrência de I2; solicitar marcador de extração com ator autorizado. | Fase só abre em I1, boss mantém conclusão independentemente do despacho, nenhum acesso cruzado. |
+| N12 — retomada pós-boss | Interromper conexão após abertura; recuperar sessão/consulta de estado com autoridade viva, sem assumir que a janela real é 60 s. | Retoma fase autorizada enquanto elegível, nenhuma nova execução/admissão ou efeito duplicado; se fechou, reconcilia retorno sem reabrir janela. |
+| N13 — encerramento e retorno | Acionar fechamento controlado com marcador de extração pendente, e em rodada separada marcador confirmado com resposta perdida; reenviar e solicitar nova entrada na extração após fechamento. | Nova admissão bloqueada, efeitos confirmados não duplicam, pendências têm resolução explícita e o retorno restaura presença pública única. Nenhuma política automática de perda/recompensa presumida. |
+
+A prova futura de economia acrescenta NPC contratado, proteção, recursos, retorno validado e produção na sede; ver [issue #21](https://github.com/andretinchant/mmo-arpg/issues/21) / PR #23. Decisões sobre duração, respawns, riscos, cotas, partilha, abandono, perda e recompensa dependem de André. Esta extensão não altera a matriz mínima ou o critério de aceite de N01–N10.
+
 ## Evidência a anexar no PR de implementação
 
 1. Instruções reproduzíveis com comandos reais, versão do código/build e ambiente de teste; duração/configuração da tolerância e mecanismo de falha. Logs brutos sanitizados e resumo N01–N10 com aprovado/reprovado/não executado e link à evidência de cada caso. Registrar estado antes/depois, não preencher como aprovado por previsão.
