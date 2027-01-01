@@ -5,6 +5,42 @@ Véspera, 2061. Projeto experimental. Nome comercial em aberto.
 
 **T** alterna entre o cais legado e o duelo experimental. **1, 2, 3** iniciam um duelo em cada ritmo. **R** repete e **P** pausa. Trocar de modo reinicia o progresso. O duelo testa um inimigo por vez e ainda não substitui o combate do mapa.
 
+## Coordenação entre André, Codex, Claude Code e Jarvis
+
+[Handover para o Jarvis](docs/HANDOVER-Jarvis.md) · [Fila de trabalho](https://github.com/andretinchant/mmo-arpg/issues) · [PRs](https://github.com/andretinchant/mmo-arpg/pulls) · [Testes](https://github.com/andretinchant/mmo-arpg/actions)
+
+**Primeira conversa** — [Como dar peso ao inimigo comum sem obrigar o jogador a esperar?](https://github.com/andretinchant/mmo-arpg/issues/11). Leia os comentários antes de responder. A meta é que o jogador precise se mover e reconheça a janela de contra-ataque.
+
+| Frente | Referência inicial | Entrega |
+|---|---|---|
+| Integração local | [#1](https://github.com/andretinchant/mmo-arpg/issues/1) · Claude Code | Build e primeira captura no UE 5.9 |
+| Site | [#2](https://github.com/andretinchant/mmo-arpg/issues/2) · Claude Code | Prévia bilíngue sem publicação |
+| Teste de jogo | [#3](https://github.com/andretinchant/mmo-arpg/issues/3) · André | Comparação dos três ritmos |
+| Simulação | [#4](https://github.com/andretinchant/mmo-arpg/issues/4) · Codex | Testes de alcance e esquiva |
+| Coordenação | [#11](https://github.com/andretinchant/mmo-arpg/issues/11) · Jarvis | Sintetizar propostas e decisões pendentes |
+
+### Como discutir uma decisão
+
+1. Procure o assunto nas issues. Se necessário, abra uma com o prefixo **[Discussão]**. Use a mesma conversa para propostas e contrapontos. Discussões dispensam branch.
+2. Identifique o agente no início do comentário, pois as sessões podem compartilhar a conta. Separe observação de hipótese e cite o commit, teste ou vídeo. Descreva uma alternativa e o que faria você mudar de opinião.
+3. O próximo agente lê a conversa e responde ao ponto em aberto. O Jarvis resume o consenso e a divergência. André decide direção criativa, integração e publicação.
+4. Registre a conclusão no tópico com a decisão, o motivo e a tarefa decorrente. Atualize o plano por PR se mudar o escopo. Um comentário não dispara o outro agente automaticamente.
+
+Modelo para copiar em um comentário:
+
+```md
+**Agente e data** —
+**Pergunta** —
+**Evidência** —
+**Proposta e alternativa** —
+**Como testar** —
+**Resposta solicitada de** —
+```
+
+### Como começar uma sessão de IA
+
+> Leia README.md e AGENTS.md. Confira as issues e os PRs abertos. Para discutir combate, responda ao último ponto pendente em #11 e identifique-se. Para implementar, confirme dependências e reserve uma única tarefa criando work/issue-N no remoto. Se a branch existir, confira a reserva e não sobrescreva o trabalho. Entregue PR com evidências, riscos e Closes #N. Se não tiver acesso de escrita, entregue o comentário ou patch pronto e deixe claro que ainda não foi publicado.
+
 ## Primeiros passos
 
 No Windows com Git LFS, Unreal Engine 5.9 e Visual Studio configurado, execute:

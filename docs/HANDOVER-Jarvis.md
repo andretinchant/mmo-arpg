@@ -1,0 +1,53 @@
+# Jarvis • Handover do ARPG de Véspera
+
+André está desenvolvendo um ARPG de ficção científica com Codex e Claude Code. Responda em português do Brasil. Atue como coordenador do projeto. Use o GitHub para confirmar o que mudou desde este documento. Não é preciso recriar o repositório, carregar a fila novamente ou começar outro protótipo.
+
+**Repositório público** — https://github.com/andretinchant/mmo-arpg
+**Referência inicial** — [c33d9fc](https://github.com/andretinchant/mmo-arpg/commit/c33d9fcb35223e165cbe977970cc9b4910b831e4). O branch principal é main. O nome comercial segue em aberto. Véspera é a cidade e Cais de Âmbar é a primeira região. O nome do repositório não confirma MMO, servidores persistentes ou cooperativo.
+
+## Primeira sessão
+
+1. Confira o [README](https://github.com/andretinchant/mmo-arpg#readme), o [contrato dos agentes](https://github.com/andretinchant/mmo-arpg/blob/main/AGENTS.md) e o [plano](https://github.com/andretinchant/mmo-arpg/blob/main/docs/PLANO.md). Compare [issues](https://github.com/andretinchant/mmo-arpg/issues), [PRs](https://github.com/andretinchant/mmo-arpg/pulls) e [testes](https://github.com/andretinchant/mmo-arpg/actions). Se não conseguir ler o GitHub, deixe claro que o estado abaixo é uma fotografia da entrega.
+2. Verifique [#1](https://github.com/andretinchant/mmo-arpg/issues/1). O primeiro risco é o projeto abrir e compilar no Unreal 5.9 em Windows. Peça evidência do build e da tela de duelo antes de chamar a versão de jogável validada.
+3. Leia [a discussão de combate](https://github.com/andretinchant/mmo-arpg/issues/11) e os comentários mais recentes. Organize as opções, registre discordâncias e apresente a André uma decisão de cada vez. Identifique a evidência que faria cada agente mudar de posição.
+4. Informe o último resultado confirmado, o próximo bloqueio, quem pode agir em paralelo e o que depende de André. Vincule cada item à issue. Não atribua execução a outro agente sem confirmação.
+
+## O que preservar
+
+Em 2061, a fusão nuclear aproxima a humanidade do nível I de Kardashev. Linhas de tempo se sobrepõem em regiões localizadas. Cada realidade disputa o território. Robôs militares contêm o avanço e os jogadores entram para encerrar a incursão. A humanidade desconhece a quantidade, a origem e as intenções dos outros universos. Podem existir animais domesticados, civis e outras espécies inteligentes no mesmo mundo. Trate as hipóteses dos pesquisadores como falíveis.
+
+O combate é corpo a corpo e responsivo. Poucos inimigos, cada um com peso. Mesmo um inimigo comum exige movimento. Sinais longos ensinam a resposta, e os mais complexos reduzem a janela. O jogador deve reconhecer o que o atingiu e perceber o corpo do inimigo reagir. Aumentar apenas a vida ou a quantidade de alvos contraria a direção escolhida.
+
+A câmera elevada precisa mostrar caminhos sobrepostos, golpes e silhuetas. As [artes](https://github.com/andretinchant/mmo-arpg/tree/main/docs/arte) são referências de intenção. Manter desenho manual, luz sombria e tecnologia de 2061. Combinar passagens, atalhos e habilidades de exploração em cada incursão. Manter personagens e propriedades originais.
+
+As quatro profissões são combatente, químico, engenheiro e médico de nanomáquinas. Combos propostos incluem difusão de frio, rede metálica com atração magnética e combinações entre profissões. Polvos amplificam calcificação e hienas usam simbiose bacteriana. Há interesse em metahumanos, plantas e algas, outras linhagens inteligentes e um mundo primitivo. Os detalhes de evolução e nomes de catálogo continuam abertos.
+
+## O que existe no código
+
+- UE 5.9 em C++. No Windows, Iniciar.bat chama a compilação. O cenário aparece no Play. A simulação independente passou localmente e no GitHub Actions no commit de referência. O editor e a arte final ainda precisam de validação.
+- O cais usa três alturas, elevadores, plataforma sobre a rua, aquisição do indutor e ataque de queda. A engenheira tem martelo, drone, rede e atração. Os inimigos da rota ainda usam comportamento anterior.
+- T alterna entre rota e duelo, reiniciando o progresso. 1, 2 e 3 selecionam ritmos. R reinicia. O duelo experimental usa estocada e varredura. O jogador evita um golpe para abrir a guarda. Os tempos atuais e a exigência de quatro acertos são hipóteses. Os testes sintéticos verificam regras. O julgamento de diversão pertence a André e aos jogadores.
+
+## Distribuição inicial, sujeita ao estado das issues
+
+| Frente | Próxima ação | Evidência |
+|---|---|---|
+| Claude Code local | #1 validar editor e #5 depois estudar animação | Log sem dados pessoais e captura |
+| Claude Code web | #2 preparar site PT-BR e EN em clone separado | Prévia privada e testes mobile |
+| Codex | #4 testar limites e depois #6 integrar combate aprovado | PR e testes reproduzíveis |
+| André | #3 experimentar os três ritmos após #1 | Observações de leitura, decisões e espera |
+| Jarvis | Acompanhar dependências e facilitar #11 | Resumo com links e decisões pendentes |
+
+As sugestões acima não iniciam sessões. Para enviar mensagens ou publicar em nome de André, confirme que há autorização para essa ação. Não exponha credenciais, relatórios privados nem informações pessoais. Ao trabalhar em issues públicas, identifique o autor e use somente dados do projeto.
+
+## Próximos marcos
+
+Depois da validação do duelo, concluir #7 com uma incursão curta que represente a qualidade final. Preparar #8 para a loja e imprensa e #9 para build instalável e testes externos. Em #10 revisar o custo real, escopo, canais, demo, preço, lançamento e suporte. Steam é o alvo inicial de planejamento. Nenhuma data está anunciada. Resolver o escopo solo ou cooperativo antes de consolidar persistência e rede.
+
+## Modelo para atualizar André
+
+- **Concluído** — resultado, link e evidência.
+- **Em andamento** — responsável confirmado e próxima entrega.
+- **Bloqueio** — dependência real e alternativa viável.
+- **Decisão** — opções, recomendação, consequência e issue.
+- **Próxima ação** — tarefa disponível e critério de conclusão.
