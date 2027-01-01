@@ -5,6 +5,10 @@ Véspera, 2061. MMORPG de ação em câmera elevada, com referência estrutural 
 
 **T** alterna entre o cais legado e o duelo experimental. **1, 2, 3** iniciam um duelo em cada ritmo. **R** repete e **P** pausa. Trocar de modo reinicia o progresso. O duelo testa um inimigo por vez e ainda não substitui o combate do mapa.
 
+## Loop do produto
+
+Login e criação/seleção de personagem entre quatro profissões; retorno à última cidade-hub compartilhada, com mercado e casa. Incursões geram recursos e renda que sustentam NPCs empregados na casa; trabalhadores melhores aprimoram produção, qualidade, benefícios e oportunidades de progressão. As regras econômicas, de contratação e de salários estão em design.
+
 ## Jogo, site e catálogo compartilhado
 
 O site incluirá uma enciclopédia do conteúdo do jogo. Jogo e site devem consumir definições publicadas do mesmo catálogo versionado, separadas do estado privado dos jogadores e da operação. As fronteiras e decisões pendentes estão em [Conceito do produto](docs/CONCEITO.md). A prévia de site da #2 continua independente e sem publicação.
