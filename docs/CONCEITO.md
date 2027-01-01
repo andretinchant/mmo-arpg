@@ -4,11 +4,12 @@
 
 ## 1. Visão e diferenciação
 
-Um **MMORPG de ação (MMO ARPG)** de ficção científica, com câmera elevada e referência de estrutura e leitura visual em Tree of Savior, mantendo a arte original do projeto. A experiência deve combinar um mundo persistente e social com incursões exploráveis, caminhos que se cruzam em diferentes alturas e combate de contato em que cada inimigo importa. Não copiar personagens, cenários, marcas, música ou outros ativos de referências.
+Um **MMORPG de ação (MMO ARPG)** de ficção científica, com câmera elevada e referência de estrutura e leitura visual em Tree of Savior, mantendo a arte original do projeto. A experiência deve combinar um mundo persistente e social, a administração de uma guilda pessoal com trabalho delegado de estilo idle e incursões exploráveis, caminhos que se cruzam em diferentes alturas e combate de contato em que cada inimigo importa. Não copiar personagens, cenários, marcas, música ou outros ativos de referências.
 
 - **Combate:** poucos inimigos por encontro, inclusive os comuns com intenção legível, deslocamento necessário, impacto perceptível e possibilidade de reação. Desafios avançados reduzem janelas de resposta e variam padrões; não se resumem a vida inflada, enxames ou espera passiva.
 - **Exploração:** verticalidade, atalhos e novos acessos ao reencontrar áreas anteriores. Cada incursão tem identidade e estrutura inspirada em metroidvania.
 - **Mundo compartilhado:** mapas públicos com vários jogadores coexistindo, como na referência estrutural de Tree of Savior. Ao entrar em uma incursão instanciada, apenas o jogador solo ou seu grupo de até quatro pessoas participa. Essa é a direção confirmada; capacidade de cada mapa público, topologia, matchmaking, regras de reconexão, PvP e escala ainda serão definidos. O multiplayer ainda não está implementado.
+- **Guilda pessoal e idle:** cada conta administra uma única guilda própria; todos os personagens da conta fazem parte dela e compartilham a progressão. A pessoa joga ativamente nas incursões e dirige os NPCs recrutados, responsáveis por trabalho/produção em paralelo. A referência conceitual é PokéIdle, em que o jogador organiza uma equipe que trabalha enquanto ele direciona a progressão. Não copiar IP, criaturas, interfaces ou regras específicas. A duração e os limites de atividade offline ainda são decisões de design.
 - **Identidade:** arte estilizada de desenho manual, tecnologia de 2061, iluminação de alto contraste, silhuetas e efeitos legíveis. Ações e recursos visuais devem permanecer reconhecíveis na câmera elevada.
 
 ### Fluxo das incursões (direção confirmada)
@@ -29,20 +30,20 @@ As linhas de design incluem cefalópodes calcificadores, hienas com simbiose bac
 
 Quatro profissões iniciais já discutidas: combatente, químico, engenheiro e médico de nanomáquinas. Devem ter identidades mecânicas distintas e combinações entre si, inclusive para exploração e controle de espaço. Os exemplos discutidos (efeitos de frio, redes metálicas, magnetismo, drones, armadilhas e nanomáquinas) são conceitos ficcionais de gameplay, sujeitos ao teste e ao balanceamento. O protótipo atual experimenta apenas a engenheira.
 
-Não foram definidos ainda: criação de personagem, raça/origem jogável, especializações, progressão, equipamentos, habilidades, composição dos grupos, economia e regras de aquisição. Essas decisões serão documentadas antes de expandir conteúdo.
+Ainda não foram definidos: aparência/criação detalhada de personagem, raça/origem jogável, especializações, divisão entre progresso compartilhado e estado individual de personagem (equipamento e sessão, por exemplo), habilidades, composição dos grupos, parâmetros econômicos e regras de aquisição. Essas decisões serão documentadas antes de expandir conteúdo.
 
-## Loop central confirmado — personagem, hub, casa e incursões
+## Loop central confirmado — personagem, hub, sede da guilda e incursões
 
 1. **Entrada no jogo:** tela de login; opção de criar personagem escolhendo entre as quatro profissões iniciais (combatente, químico, engenheiro e médico de nanomáquinas). Seleção dos personagens criados numa cena de casa, como referência de experiência. Ao escolher e entrar, carregar o personagem na cidade-hub em que estava logado por último. Identidade, aparência, quantidade de slots e recuperação de sessão ficam para modelagem.
 2. **Cidade-hub compartilhada:** o jogador circula pela cidade junto de outros jogadores, acessa o mercado e os pontos de interesse, e tem acesso à sua casa. A cidade conecta o mundo público, a economia, a base e as incursões privadas.
-3. **Casa como centro de progressão:** não apenas cosmético. O jogador contrata NPCs para trabalhar em sua casa e assume o pagamento de seus salários. Em vez de executar pessoalmente toda produção, desenvolve uma equipe. NPCs melhores podem produzir mais rápido, gerar qualidade superior, conceder buffs ou ampliar o que o jogador obtém, conforme o tipo e as características do contratado. A lista de funções e regras de produção será definida em design.
+3. **Guilda pessoal como centro de progressão:** a casa é a sede da guilda, não apenas cosmética. O jogador é seu administrador; todos os seus personagens pertencem à mesma guilda, com toda a progressão compartilhada na conta. O jogador recruta NPCs para integrar/trabalhar na guilda e assume o pagamento de seus salários. Em vez de executar pessoalmente toda produção, desenvolve uma equipe. NPCs melhores podem produzir mais rápido, gerar qualidade superior, conceder buffs ou ampliar o que o jogador obtém, conforme o tipo e as características do contratado. A lista de funções e regras de produção será definida em design.
 4. **Expedição e renda:** sair do hub para incursões solo ou em grupo de até quatro, conquistar recursos/itens, retornar ao hub e comercializar o que foi obtido. A renda sustenta a equipe e permite contratar trabalhadores melhores; a equipe melhora a capacidade de produção e as próximas aventuras.
-5. **Reinvestimento:** escolher entre contratar, pagar, substituir e melhorar a equipe e aplicar recursos em outras formas de progressão. A decisão econômica e a construção pessoal são parte da identidade do jogador.
+5. **Reinvestimento e atividade idle:** escolher entre contratar, pagar, organizar e melhorar a equipe e aplicar recursos em outras formas de progressão. Os NPCs executam trabalho delegado enquanto o jogador se ocupa de outras atividades; definir regras de funcionamento offline, capacidade e limites. A decisão econômica e a construção pessoal são parte da identidade do jogador.
 
 ```text
 Login → criar/escolher personagem → último hub público
         ↓
-  Casa / contratar e pagar NPCs ↔ mercado
+  Sede / recrutar e pagar NPCs ↔ mercado
         ↑                       ↓
     melhorias, buffs, produção ← recursos e renda
         ↑                       ↓
@@ -51,12 +52,16 @@ Login → criar/escolher personagem → último hub público
 
 ### Decisões ainda abertas (não assumir)
 
-- Casa vinculada à conta, ao personagem ou outra estrutura? A casa de seleção é a mesma casa de produção ou somente a identidade visual da seleção?
+- Confirmado: uma guilda pessoal e sua sede/equipe por conta; progressão compartilhada entre todos os personagens. Detalhar se a seleção mostra a própria sede ou sua representação visual e quais estados individuais existem (posição/hub, configuração de combate, equipamento). Não inventar regras de nível ou inventário.
 - Onde e como descobrir/contratar NPCs, especialidades, qualidade/raridade, slots/equipe e evolução? Mercado de NPCs ou recrutamento só por gameplay? Como o jogador troca uma pessoa?
 - Salários: moeda, periodicidade, tempo online/offline, aviso, carência e consequência da inadimplência. Evitar transformar ausência ocasional em punição arbitrária; testar se a manutenção incentiva, e não obriga, a jogar. Não implementar dívida, demissão ou pagamento automático antes de decidir regras.
 - Produção: receitas, insumos, duração, qualidade, capacidade, entrega e efeitos de NPCs; definir limites de buffs e contribuição para economia e combate.
 - Mercado: preço de NPC, comércio entre jogadores ou venda ao NPC, taxas, oferta/demanda, mecanismos contra inflação/abuso e o que será negociável.
-- A casa e sua equipe são progresso permanente; política de progressão entre personagens e recuperação deve ser modelada antes de consolidar persistência.
+- A sede e a equipe integram o progresso compartilhado da guilda; definir recuperação, troca de personagem e transações concorrentes antes de consolidar persistência.
+
+### Referência de mecânica idle
+
+O [guia de Poké Idle](https://pokeidle.live/en/how-to-play) descreve uma equipe que luta automaticamente e o jogador decide a composição e os destinos; a [página do projeto](https://pokeidle.live/en/about) descreve continuidade mesmo com o navegador fechado. Há vários jogos chamados PokéIdle; estes são exemplos verificáveis do princípio de delegação. Nosso diferencial proposto é aplicar esse princípio a uma guilda pessoal de NPCs, com custos, capacidade produtiva e economia ligada às incursões ativas, não ao combate automático do personagem jogável. Tempo offline e modalidades futuras de delegação não estão fechados.
 
 ## 4. Jogo, site e database: uma fonte de verdade
 
@@ -67,7 +72,7 @@ Proposta de organização lógica (não é escolha de tecnologia, esquema físic
 | Camada | Responsabilidade |
 |---|---|
 | Catálogo de conteúdo | Identidade estável, definições, relações, versões, traduções, referências a arte e regras de divulgação de conteúdo. Ex.: itens, profissões, habilidades, criaturas, regiões, incursões, recursos, receitas, missões e definições públicas de trabalhadores NPC; categorias finais dependem de design. |
-| Estado persistente dos jogadores | Personagens, último hub, inventários, progresso, casa, trabalhadores NPC contratados, ordens de produção, salários e transações quando essas regras forem definidas. Acesso autenticado, autoridade do servidor; não publicar esse banco no site. |
+| Estado persistente dos jogadores | Conta, guilda pessoal, personagens membros, último hub, inventários, progresso compartilhado, sede, trabalhadores NPC contratados, ordens de produção, salários e transações quando essas regras forem definidas. Acesso autenticado, autoridade do servidor; não publicar esse banco no site. |
 | Operação do MMO | Sessões, instâncias, telemetria, moderação, auditoria, segurança e observabilidade. Dados operacionais e pessoais não pertencem à enciclopédia pública. |
 | Cliente Unreal | Apresentação, controles, animação, consulta de conteúdo e resposta ao estado autorizado pelo servidor. Catálogo/versionamento compatível com a build. |
 | Site | Apresentação do jogo, diário, enciclopédia/pesquisa, guias e página Steam quando disponível. Consultar apenas conteúdo público aprovado por interface própria. |
