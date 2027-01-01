@@ -104,6 +104,16 @@ for (const [nome, rota] of [["inicio", "index.html"], ["imprensa", "press/index.
   confere("depois de trocar, a recarga mantém a escolha", (await p.evaluate(() => document.documentElement.lang)) === "en" && !p.url().includes("lang="));
   await p.context().close();
 }
+{ // Primeira visita por um endereço com idioma, em navegador no outro idioma
+  for (const [pedido, locale, lang, imprensa, inicio] of [["en", "pt-BR", "en", "Press material", "Two cities occupy the same street."], ["pt", "en-US", "pt-BR", "Material de imprensa", "Duas cidades ocupam a mesma rua."]]) {
+    const p = await abrir(`index.html?lang=${pedido}`, { locale });
+    await p.click('a[href="press/index.html"]'); await p.waitForURL(/press/);
+    confere(`?lang=${pedido} segue para a imprensa na primeira visita`, (await p.textContent("h1")) === imprensa && (await p.evaluate(() => document.documentElement.lang)) === lang);
+    await p.click('a.marca'); await p.waitForURL(/\/index\.html$/);
+    confere(`?lang=${pedido} continua na volta ao início`, (await p.textContent("h1")) === inicio);
+    await p.context().close();
+  }
+}
 { // Steam
   let p = await abrir("index.html");
   confere("sem endereço, o botão da Steam não existe", !(await p.$('a[href*="steam"]')) && !(await p.content()).includes("lista de desejos</a>"));

@@ -7,11 +7,12 @@
   const guardar = (v) => { try { localStorage.setItem(CHAVE, v); } catch { /* navegação privada */ } };
 
   // Ordem: endereço (?lang=en), escolha anterior, idioma do navegador.
+  // O idioma pedido no endereço fica guardado para valer também nas outras páginas.
   function inicial() {
     const pedido = new URLSearchParams(location.search).get("lang");
     if (pedido) {
       const achado = Object.keys(textos).find((c) => c.slice(0, 2) === pedido.slice(0, 2).toLowerCase());
-      if (achado) return achado;
+      if (achado) { guardar(achado); return achado; }
     }
     if (textos[guardado()]) return guardado();
     return (navigator.language || "pt").toLowerCase().startsWith("pt") ? "pt-BR" : "en";
