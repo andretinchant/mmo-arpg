@@ -1,6 +1,6 @@
 # Conceito do produto — ARPG de Véspera
 
-**Direção confirmada por André em 01/01/2027.** Documento vivo de produto; o plano técnico e o backlog derivam dele. Nome comercial ainda em aberto. Véspera é a cidade, Cais de Âmbar é a primeira incursão. Steam é a distribuição pretendida; nenhuma data de lançamento anunciada.
+**Direção confirmada por André em 01/01/2027.** Documento vivo de produto; o plano técnico e o backlog derivam dele. Nome comercial ainda em aberto. Véspera é a cidade, Cais de Âmbar é a primeira incursão. Steam é a distribuição pretendida; o cliente jogável é Unreal, conectado a uma base online. Protótipos/simulações locais servem apenas para validar componentes, não constituem uma versão solo comercial nem um jogo de navegador. Nenhuma data de lançamento anunciada.
 
 ## 1. Visão e diferenciação
 
@@ -66,7 +66,7 @@ O [guia de Poké Idle](https://pokeidle.live/en/how-to-play) descreve uma equipe
 
 ## 4. Jogo, site e database: uma fonte de verdade
 
-O site será parte do produto, não apenas uma landing page. O catálogo/enciclopédia deverá apresentar informações do jogo que também existem e são usadas no jogo. **Não manter duas fichas divergentes do mesmo item, profissão ou criatura.**
+O site será parte do produto, não apenas uma landing page, mas não é um cliente jogável. O catálogo/enciclopédia deverá apresentar informações do jogo que também existem e são usadas no jogo. **Não manter duas fichas divergentes do mesmo item, profissão ou criatura.**
 
 Proposta de organização lógica (não é escolha de tecnologia, esquema físico ou implementação final):
 
@@ -92,7 +92,7 @@ A fonte canônica pode ser mantida pelo fluxo de conteúdo do projeto, com publi
 
 ## 5. Evolução do produto por evidência
 
-O projeto atual UE 5.9 é um **laboratório local de combate e percurso**, não ainda uma implementação multiplayer. Validar primeiro build e feel (#1, #3, #4, #11), em paralelo à prévia de site (#2). A seguir, antes de multiplicar mapas, validar um recorte multiplayer com autoridade do servidor, conexão, sincronização de combate e persistência mínima em ambiente de teste. Em paralelo evoluir o modelo de conteúdo e demonstrar uma definição compartilhada pela aplicação web e pelo jogo. O trecho vertical (#7) deverá representar essa direção; o escopo exato depende dos resultados e das decisões de André. Steam Playtest, demo, operação e lançamento são marcos posteriores, não promessas de data.
+O projeto atual UE 5.9 é um **laboratório local de combate e percurso**, não ainda uma implementação multiplayer. Validar primeiro build e feel (#1, #3, #4, #11), em paralelo à prévia de site (#2). A seguir, antes do primeiro trecho representativo completo e de multiplicar mapas, validar um recorte online real com processos separados, autoridade do servidor, conexão, sincronização de combate, hub compartilhado/instância privada e persistência mínima em ambiente de teste. Simulação de latência em C++ isolado (como #26) é útil para preparar a prova, mas não a substitui. Em paralelo evoluir o modelo de conteúdo e demonstrar uma definição compartilhada pela aplicação web e pelo jogo. O trecho vertical (#7) deverá representar essa direção; o escopo exato depende dos resultados e das decisões de André. Steam Playtest, demo, operação e lançamento são marcos posteriores, não promessas de data.
 
 ## 6. Decisões a modelar com André
 
