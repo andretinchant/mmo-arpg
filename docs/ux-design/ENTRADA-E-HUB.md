@@ -1,14 +1,14 @@
 # UX-DES-01 • Da entrada no jogo à primeira incursão
 
-**Status:** wireflow e modelo de estados para revisão de André. Não é uma interface implementada, autenticação real ou mockup interativo entregue. Referência: [conceito actualizado no PR #13](https://github.com/andretinchant/mmo-arpg/pull/13), [rede PR #19](https://github.com/andretinchant/mmo-arpg/pull/19), [level PR #18](https://github.com/andretinchant/mmo-arpg/pull/18). Véspera é a cidade e Cais de Âmbar é a primeira incursão; o nome comercial segue em aberto.
+**Status:** wireflow e modelo de estados para revisão de André. Não é uma interface implementada, autenticação real ou mockup interativo entregue. Referência: [conceito actualizado no PR #13](https://github.com/andretinchant/mmo-arpg/pull/13), [rede PR #19](https://github.com/andretinchant/mmo-arpg/pull/19), [level PR #18](https://github.com/andretinchant/mmo-arpg/pull/18). Véspera é a cidade e Cais de Âmbar é a primeira incursão; o nome comercial segue em aberto. Atualizado pela decisão de André de 01/01/2027 às 18h51 BRT: guilda pessoal, sede e progressão compartilhada entre personagens da conta.
 
 ## 1. Promessa da experiência
 
-Entrar, reconhecer seu personagem e o lugar de onde veio, escolher o que deseja fazer na cidade e voltar de uma aventura com razões concretas para investir na própria base. A cena da casa deve dar sensação de pertencimento antes de explicar todos os sistemas. A cidade compartilhada não é menu de lobbies: há pessoas circulando e destinos espacialmente identificáveis. As incursões são privadas, solo ou para o grupo formado de até quatro.
+Entrar, reconhecer seu personagem e o lugar de onde veio, escolher o que deseja fazer na cidade e voltar de uma aventura com razões concretas para investir na sede da própria guilda. A cena da casa deve dar sensação de pertencimento antes de explicar todos os sistemas. A cidade compartilhada não é menu de lobbies: há pessoas circulando e destinos espacialmente identificáveis. As incursões são privadas, solo ou para o grupo formado de até quatro.
 
-**Confirmado:** login; criação escolhendo uma de quatro profissões iniciais; seleção dos personagens em uma cena de casa; entrada na última cidade-hub em que estava logado; mercado e acesso à casa dentro do hub; contratação/pagamento de NPCs para a equipe da casa; melhora de produção, qualidade, buffs ou obtenção de recursos conforme trabalhadores; renda derivada de incursões e comercialização.
+**Confirmado:** login; criação escolhendo uma de quatro profissões iniciais; seleção dos personagens em uma cena de casa; entrada na última cidade-hub em que estava logado; mercado e acesso à casa dentro do hub; a casa é a sede da guilda pessoal administrada pelo jogador; todos os personagens da mesma conta pertencem a essa guilda e compartilham toda a progressão; recrutamento/pagamento de NPCs membros ou funcionários da guilda; produção idle delegada, melhora de produção, qualidade, buffs ou obtenção de recursos conforme trabalhadores; renda derivada de incursões e comercialização. PokéIdle é somente referência de dinâmica, sem copiar arte, regras ou ativos.
 
-**Hipóteses de UX (a validar):** sequência das telas, navegação, conteúdos dos cartões, disposição dos destinos, tratamento de falhas, resumo de conclusão e sinalização de casa/mercado. Sem escolher tecnologia de autenticação, slots, cosméticos, regras de identidade, moeda, salários, mercado ou progressão; não inventar cidades, NPCs canônicos ou profissões jogáveis adicionais.
+**Hipóteses de UX (a validar):** sequência das telas, navegação, conteúdos dos cartões, disposição dos destinos, tratamento de falhas, resumo de conclusão e sinalização de casa/mercado. Sem escolher tecnologia de autenticação, slots, cosméticos, regras de identidade, moeda, salários, mercado ou regras específicas de níveis/equipamento/progressão; não inventar cidades, NPCs canônicos ou profissões jogáveis adicionais.
 
 ## 2. Wireflow: jornada principal, primeiras entradas e retomada
 
@@ -31,7 +31,7 @@ flowchart TD
   H -->|confirmado| P["07 • Hub publico"]
   H -->|falha| R["Recuperar estado / voltar a selecao"] --> S
   P <-->|acessar e voltar| M["08 • Mercado"]
-  P <-->|acessar e voltar| B["09 • Casa / equipe"]
+  P <-->|acessar e voltar| B["09 • Sede da guilda / equipe"]
   P <-->|deslocar-se| F["10 • Fronte e entrada"]
   F --> G{"Solo ou grupo 1–4 / validar"}
   G -->|rejeitado| F
@@ -46,7 +46,7 @@ flowchart TD
 
 - Caminho virgem: autenticação válida e lista vazia **de fato** → criar → selecionar → hub inicial (Véspera proposta para o primeiro ensaio, não regra definitiva de spawn). Não confundir lista vazia com falha de carregamento.
 - Caminho recorrente: autenticar → escolher personagem existente → carregar seu último hub autorizado. Se abrir seleção sem sessão ativa, logar novamente.
-- Personagem não é o mesmo que conta. O último hub pertence à identidade escolhida conforme proposta de prova de rede; política de mudança ainda depende de design. Não usar a última posição dentro da incursão como hub. Não mostrar nome de lugar falso enquanto aguarda resposta.
+- Personagem não é o mesmo que conta/guilda. Seleção, profissão escolhida, avatar e último hub são contexto do personagem (último hub conforme proposta de prova de rede); política de mudança ainda depende de design. Toda progressão é compartilhada pela guilda pessoal da conta, incluindo sede, equipe e produção. Não presumir níveis individuais, equipamento exclusivo, inventário ou slots; regras específicas serão definidas em design. Não usar a última posição dentro da incursão como hub. Não mostrar nome de lugar falso enquanto aguarda resposta.
 - Desconectar durante incursão não significa voltarmos automaticamente à seleção nem iniciarmos outra incursão. Primeiro recuperar a sessão/estado autorizado; retomar se elegível ou confirmar retorno ao hub. Ver PR #19 para a hipótese de tolerância e reconciliação; valor do ensaio não vira regra comercial.
 
 ## 3. Wireframes de baixa fidelidade
@@ -77,9 +77,9 @@ Não desenhar um formulário de senha próprio como decisão já tomada. Steam �
 
 ```text
 ┌──────────────────────────────────────────────────────┐
-│ Casa de seleção                         [Voltar]     │
+│ Sede da guilda • seleção*               [Voltar]     │
 │                                                      │
-│  ┌──────────────┐   CENA DE CASA / personagem        │
+│  ┌──────────────┐  CENA DA SEDE* / personagem        │
 │  │ Personagens  │                                    │
 │  │ ◇ Ninguém    │        [lugar vazio]                │
 │  │ [ + Criar ]  │         ou [avatar em foco]        │
@@ -91,19 +91,19 @@ Não desenhar um formulário de senha próprio como decisão já tomada. Steam �
 
 ```text
 ┌──────────────────────────────────────────────────────┐
-│ Casa de seleção                         [Voltar]     │
+│ Sede da guilda • seleção*               [Voltar]     │
 │ ┌─────────────────┐   [avatar selecionado em cena]  │
 │ │ > Personagem A  │                                 │
 │ │   Personagem B  │    Nome ilustrativo              │
 │ │   [ + Criar ]   │    Profissão / identidade       │
 │ └─────────────────┘    Último hub: Véspera*          │
-│                        [detalhes básicos]            │
+│                        [progressão da guilda]        │
 │                        [ Entrar no jogo ]            │
 │ [carregando lista… / recuperação, se necessário]     │
 └──────────────────────────────────────────────────────┘
 ```
 
-A lista deve crescer sem pressupor tamanho máximo, quantidade de slots pagos ou exclusão. *Véspera é exemplo no mockup; usar o nome retornado pela autoridade no jogo. Deixar criação disponível quando as regras de slots autorizarem; ausência dessa definição não implica capacidade ilimitada. Pré-visualização representa seleção, não mapa público nem casa de produção confirmada. Não exibir a casa/funcionários de uma pessoa como “seus” antes de determinar relação de identidade.
+A lista deve crescer sem pressupor tamanho máximo, quantidade de slots pagos ou exclusão. *Véspera é exemplo no mockup; usar o nome retornado pela autoridade no jogo. Deixar criação disponível quando as regras de slots autorizarem; ausência dessa definição não implica capacidade ilimitada. *A casa é sede da guilda pessoal de todos os personagens da conta. A decisão ainda aberta é se a cena de seleção usa o espaço real da sede ou uma representação temática dela; a pré-visualização não é um mapa público. Mostrar a guilda compartilhada ao alternar avatares, sem conceder dados de outra conta. A criação do primeiro personagem e a inicialização da guilda/sede precisam ser coordenadas; não definir quando essa operação ocorre neste wireflow.
 
 ### C. Criação: profissão primeiro
 
@@ -167,7 +167,7 @@ Selecionar um cartão realça a silhueta, nome e uma frase curta; “Continuar�
 ```text
                         HUB PÚBLICO (esquema, não mapa)
       ┌──────────────────────────────────────────────┐
-      │ [CASA]             [PRAÇA / outros jogadores]│
+      │ [SEDE]             [PRAÇA / outros jogadores]│
       │ acesso do         ← caminhos comuns →       │
       │ personagem             ↓                   │
       │                         ↓      [MERCADO]    │
@@ -180,9 +180,9 @@ Selecionar um cartão realça a silhueta, nome e uma frase curta; “Continuar�
                     [Cais de Âmbar privado 1–4]
 ```
 
-O hub tem um lugar identificável de chegada, câmera que mostra caminhos e pelo menos três marcos com silhueta/forma e legenda: casa, mercado e acesso ao fronte. O jogador pode explorar a praça e reconhecer outras pessoas; não precisa entrar em uma cadeia obrigatória de diálogos. Este esquema **não cria** ruas, NPCs, regras de PvP ou outra cidade canônica. Outras cidades são expansão em discussão; um hub é suficiente para a prova. A presença de outros jogadores não pode ser simulada como se a rede estivesse entregue; em mockup, usar fichas marcadas “exemplo”. Ocultar informações privadas de casa, salários e inventário de outros jogadores.
+O hub tem um lugar identificável de chegada, câmera que mostra caminhos e pelo menos três marcos com silhueta/forma e legenda: sede da guilda, mercado e acesso ao fronte. O jogador pode explorar a praça e reconhecer outras pessoas; não precisa entrar em uma cadeia obrigatória de diálogos. Este esquema **não cria** ruas, NPCs, regras de PvP ou outra cidade canônica. Outras cidades são expansão em discussão; um hub é suficiente para a prova. A presença de outros jogadores não pode ser simulada como se a rede estivesse entregue; em mockup, usar fichas marcadas “exemplo”. Ocultar informações privadas de casa, salários e inventário de outros jogadores.
 
-Proposta de contexto mínimo na primeira chegada: objetivo de aventura (“Explorar o cais”), acesso à casa (“Conheça a sua base”) e mercado (“Encontre formas de negociar”), cada um opcional, sem forçar comprar, contratar ou participar em grupo para sair à primeira incursão. Ícones sem cor como único sinal e opção de fechar ajuda; deslocamento livre. Primeira visita e recuperação de sessão são diferentes: quem retorna deve reconhecer onde chegou, não repetir a criação/tutorial.
+Proposta de contexto mínimo na primeira chegada: objetivo de aventura (“Explorar o cais”), acesso à sede (“Conheça a sua guilda”) e mercado (“Encontre formas de negociar”), cada um opcional, sem forçar comprar, contratar ou participar em grupo para sair à primeira incursão. Ícones sem cor como único sinal e opção de fechar ajuda; deslocamento livre. Primeira visita e recuperação de sessão são diferentes: quem retorna deve reconhecer onde chegou, não repetir a criação/tutorial.
 
 ### E. Casa / mercado / fronte (painéis de passagem, não sistemas completos)
 
@@ -193,8 +193,8 @@ Proposta de contexto mínimo na primeira chegada: objetivo de aventura (“Explo
 │ [Detalhes da transação]             │
 │ [Sair para o hub]                   │
 └─────────────────────────────────────┘
-┌────────────── CASA ─────────────────┐
-│ [Equipe de NPCs] [Produção]         │
+┌────────── SEDE DA GUILDA ───────────┐
+│ [Membros/NPCs] [Produção idle]      │
 │ Estado dos trabalhadores / efeitos │
 │ [Recrutar] [Ver salário/condições]   │
 │ [Voltar ao hub]                     │
@@ -210,7 +210,7 @@ Proposta de contexto mínimo na primeira chegada: objetivo de aventura (“Explo
 
 **Mercado** conecta a expedição à renda; painel representa consulta, comparação e venda apenas quando regras econômicas existirem. Em protótipo usar cartões ilustrativos sem números econômicos ou botão de compra real. Não garantir preço, mercado NPC vs entre jogadores, taxa nem negociabilidade.
 
-**Casa** representa equipe contratada, produção e manutenção. O futuro painel precisa permitir compreender o que um trabalhador faz e por que pagar por outro melhor pode valer a pena, sem transformar folha de salários em pressão diária arbitrária. Botões de recrutar/ver salário no mockup levam a explicações de recurso futuro, não efetuam contratação/pagamento. Deixar origem do recrutamento, slots, efeitos, salários, inadimplência, buffs e progressão para a frente de design própria. Não chamar a cena de seleção de casa persistente até decidir se são o mesmo espaço.
+**Sede da guilda** representa progressão compartilhada, equipe de membros/funcionários NPC recrutados, produção delegada idle e manutenção; trocar de personagem não reinicia a guilda nem seus trabalhadores. O futuro painel precisa permitir compreender o que um trabalhador faz e por que pagar por outro melhor pode valer a pena, sem transformar folha de salários em pressão diária arbitrária. Botões de recrutar/ver salário no mockup levam a explicações de recurso futuro, não efetuam contratação/pagamento. Deixar origem do recrutamento, slots, efeitos, salários, inadimplência, buffs, relógio/ticks, operação durante ausência, limites de produção e regras específicas de progressão para a frente de design própria. A cena de seleção pode representar a sede, mas ainda não definimos se é o espaço real persistente ou uma visualização temática.
 
 **Fronte** informa destino e composição 1–4 antes de entrar; seleção solo explícita e entrada com grupo formado conforme ensaio de rede, sem prometer matchmaking ou exigir composição específica. A confirmação e a transferência são uma operação autorizada; rejeição/falha não cria outra incursão, não substitui membros silenciosamente nem deixa jogadores ativos em dois mapas. O jogador vê se ainda está no hub, transferindo ou já dentro da incursão. Se a rede falhar, apresentar recuperação, não convite para apertar o botão repetidamente.
 
@@ -227,7 +227,7 @@ Proposta de contexto mínimo na primeira chegada: objetivo de aventura (“Explo
 └──────────────────────────────────────────────────────┘
 ```
 
-*Só mostrar progresso/loot confirmado pela futura autoridade. Durante prova de rede, um marcador de conclusão sintético; nenhuma moeda, valor de venda, item real ou duplicação de efeito. Uma saída antecipada precisa ser distinguível de conclusão. Depois de retornar, mercado e casa voltam a ser destinos claros: vender o que for negociável, levar recursos aos trabalhadores quando compatíveis, escolher o próximo investimento e preparar outra aventura. Não tornar obrigatório visitar cada menu após cada incursão; o jogador decide. Uma dica curta sobre a relação entre ganhos, equipe e novas aventuras basta para a primeira sessão. Resultado econômico, recompensas e regras persistentes ainda em modelagem.
+*Só mostrar progresso/loot confirmado pela futura autoridade. Durante prova de rede, um marcador de conclusão sintético; nenhuma moeda, valor de venda, item real ou duplicação de efeito. Uma saída antecipada precisa ser distinguível de conclusão. Depois de retornar, mercado e casa voltam a ser destinos claros: vender o que for negociável, levar recursos aos trabalhadores quando compatíveis, escolher o próximo investimento da guilda compartilhada e preparar outra aventura com qualquer personagem da conta. Não tornar obrigatório visitar cada menu após cada incursão; o jogador decide. Uma dica curta sobre a relação entre ganhos, equipe e novas aventuras basta para a primeira sessão. Resultado econômico, recompensas e regras persistentes ainda em modelagem.
 
 ## 4. Estados, controle e erros recuperáveis
 
@@ -258,9 +258,9 @@ Requisitos transversais: não expor credenciais, identificadores de sessão ou d
 | Identidade / login | Steam como provedor, conta própria ou outro modelo; vínculo/recuperação dependem de requisitos. | Botão neutro “Entrar”, estados fictícios. Não coletar credenciais nem prometer login. |
 | Personagens e slots | Quantos por conta, nome/identidade, limites/exclusão, mudança de profissão? | Lista vazia e lista exemplificativa de dois, sem declarar máximo ou apagar. |
 | Aparência | Seleção de modelos, personalização modular, raça/origem e outros campos; escopo altera custo de arte. | Apenas prévia e espaço reservado aos futuros campos; validar identidade das profissões antes de ampliar customização. |
-| Casa na seleção | Cena temática isolada, mesma casa da conta, casa do personagem. Respectivamente menor dependência, progresso compartilhado ou individual e risco de fragmentar equipe. | Cena temática de seleção separada conceitualmente até André decidir vínculo. O acesso à casa durante jogo é distinto no wireflow. |
+| Casa na seleção | Confirmado: casa é sede da guilda pessoal da conta e todos personagens compartilham a progressão. Ainda decidir se a seleção mostra a sede real ou uma representação temática da sede. | Cena temática da sede, sem depender de carregamento do espaço de produção; acesso à sede durante jogo permanece distinto no wireflow. |
 | Hub inicial e último hub | Primeiro local autorizado, mudança, fallback se indisponível, canal, acesso após desconexão. | Véspera como referência de teste, último hub retornado por autoridade; um hub único para prova não valida troca real. |
-| Casa/economia | Equipe e folha por conta ou personagem, contratação, salários, mercado, produção, acesso e compartilhamento. | Placeholders ilustrativos, sem transação, discutir com design de economia e conteúdo antes de persistir. |
+| Casa/economia | Confirmado: guilda pessoal e compartilhada, recrutamento e salários de membros/funcionários NPC e produção idle delegada. Pendentes: regras de contratação, salários, tempo/limites, mercado, produção, níveis/equipamentos/inventário. | Placeholders ilustrativos comuns a todos personagens da conta, sem transação; discutir com economia e conteúdo antes de persistir. |
 | Grupo | Solo explícito, convite/grupo formado ou busca automática, entrada tardia, desistência. | Solo/grupo já constituído para ensaio de rede #19; formação/escala posteriores. |
 
 ## 6. Cortes incrementais para André
@@ -268,13 +268,13 @@ Requisitos transversais: não expor credenciais, identificadores de sessão ou d
 | Corte | Material verificável / condições | Perguntas concretas para André | Gate proposto |
 |---|---|---|---|
 | UX-A • revisão do documento | Este wireflow e esquemas estáticos do PR; sem engine. | A casa como cena de seleção representa o conceito que imaginou? Profissão antes da aparência faz sentido? Quer que ao criar retorne à seleção ou já entre no hub? | Decidir/registrar sequência e identidade da cena. |
-| UX-B • mockup navegável | Futuro protótipo de caixas com login fictício, três estados da lista, quatro cartões, criação e retorno; sem dados reais. | Consegue achar “Criar” em uma conta vazia? Qual profissão você escolheria e por quê? Consegue voltar sem perder o rascunho e identificar qual personagem está ativo? | Realizar três jornadas (vazia, personagem existente, falha) sem explicação; registrar cliques, confusão, leitura e comportamento de foco. Não expandir para economia antes disso. |
+| UX-B • mockup navegável | Futuro protótipo de caixas com login fictício, três estados da lista, quatro cartões, criação e retorno; sem dados reais. | Consegue achar “Criar” em uma conta vazia? Qual profissão você escolheria e por quê? Consegue voltar sem perder o rascunho, identificar qual personagem está ativo e perceber que a guilda é a mesma ao alternar personagens? | Realizar quatro jornadas (vazia, personagem existente, troca de personagem sem reiniciar progressão da guilda, falha) sem explicação; registrar cliques, confusão, leitura e comportamento de foco. Não expandir para economia antes disso. |
 | UX-C • seleção/hub local | UE validado #1; cena simples de casa, avatar fictício e único hub com marcos; estado simulado sinalizado. | A cena parece uma casa ou uma tela de menu? Ao entrar, reconhece último hub? Encontra casa, mercado, fronte sem mapa explicativo? | Chegar ao fronte e voltar à casa por rotas compreensíveis; avaliar câmera e proporções antes de arte final. Ainda não é multiplayer/autenticação. |
-| UX-D • ciclo expedição e volta | Integração de corte jogável do cais #18 após dependências; resultado sintético e retorno ao hub. | O que trouxe de útil da incursão? Mercado/casa parecem uma consequência natural da aventura? Quer preparar outra incursão ou sente que está fazendo tarefas administrativas? | Percorrer entrada→incursão→retorno→casa/mercado sem obrigação de transação real. Iterar motivação e sinalização. |
+| UX-D • ciclo expedição e volta | Integração de corte jogável do cais #18 após dependências; resultado sintético e retorno ao hub. | O que trouxe de útil da incursão? Mercado/sede parecem consequência natural e a progressão comum fica compreensível ao alternar personagem? Quer preparar outra incursão ou sente que está fazendo tarefas administrativas? | Percorrer entrada→incursão→retorno→casa/mercado sem obrigação de transação real. Iterar motivação e sinalização. |
 | UX-E • validação em mundo conectado | Futuro teste NET-DES-01; identidades sintéticas, hub público e duas instâncias. | Sabe quando ainda está na praça e quando entrou com o grupo? Após falha de conexão reconhece o que está recuperando? A entrada/saída mantém continuidade? | Só afirmar comportamento multiplayer após evidência autorizada de 1–4, isolamento e reconciliação; testar estados de erro antes de ampliar conteúdo. |
 
 **Ficha da sessão:** SHA/versão do protótipo, tela inicial, objetivo declarado sem instruir o caminho, número de cliques/voltas, texto que gerou dúvida, tarefa concluída/abandonada, escolha de profissão e motivo, percepção de lugar e de continuidade, o que simplificaria. Capturar imagens apenas com consentimento, usando dados sintéticos. Em cada incremento futuro fornecer instrução específica de execução e limites da build; se não houver Unreal ou mockup navegável, dizer “não jogado” e não avançar com alegação de aceite.
 
 ## 7. Escopo e entrega
 
-Este arquivo é somente documentação da experiência. Não altera código/arte/site, não cria serviços, tabelas, sessões, login Steam, mercado, NPCs, moedas, salários nem contatos externos. Dependências de UX, rede, conteúdo, casa/economia e level design devem virar issues de implementação isoladas com aceite e evidência próprios. A direção de André e os resultados dos playtests determinam quando evoluir do wireflow para layout final e jogo. Revisão cruzada e aprovação antes de merge.
+Este arquivo é somente documentação da experiência. Não altera código/arte/site, não cria serviços, tabelas, sessões, login Steam, mercado, NPCs, moedas, salários nem contatos externos. Dependências de UX, rede, conteúdo, casa/economia e level design devem virar issues de implementação isoladas com aceite e evidência próprios. No mockup futuro, usar no mínimo dois personagens fictícios da mesma conta e uma segunda conta sintética para confirmar que a sede e o progresso são comuns somente à guilda autorizada, com último hub contextual por personagem e sem reiniciar/reaplicar recompensas. A direção de André e os resultados dos playtests determinam quando evoluir do wireflow para layout final e jogo. Revisão cruzada e aprovação antes de merge.
