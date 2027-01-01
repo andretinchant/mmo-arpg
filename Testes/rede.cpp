@@ -1,4 +1,5 @@
 // Base online do duelo (issue #26). Sem argumentos, roda os testes. Com "tabela", mede a folga de reação.
+#define _GLIBCXX_ASSERTIONS // acesso fora dos limites aborta o teste
 #include "../Source/CaisAmbar/Rede.h"
 #include <cassert>
 #include <cstdio>
@@ -54,7 +55,7 @@ struct Partida {
   id=servidor.cria(ritmo,personagens,folga);assert(id);
   // Sem variação nem atraso a tela mostra o retrato mais novo.
   for(uint32_t c:personagens)pontas.push_back(std::make_unique<Ponta>(Ponta{c,Cliente(id,r.variacao?r.variacao+1:0),{},{}}));
-  for(auto& p:pontas){p->cliente.recebe(luta().retrato(p->personagem));p->cliente.atualizaTela();}
+  for(auto& p:pontas){p->cliente.recebe(servidor.retrato(p->personagem).value());p->cliente.atualizaTela();}
  }
  const Instancia& luta()const{return *servidor.instancia(id);}
  template<class F> void tique(F decide){
@@ -66,16 +67,19 @@ struct Partida {
   }
   for(auto& p:pontas)p->sobe.entrega(agora,[&](const Pacote& x){servidor.recebe(p->personagem,x);});
   servidor.avanca();
-  for(auto& p:pontas)p->desce.envia(luta().agora(),rota.volta,rota,sorte,luta().retrato(p->personagem));
+  for(auto& p:pontas)p->desce.envia(luta().agora(),rota.volta,rota,sorte,servidor.retrato(p->personagem).value());
  }
 };
 
+bool em(P a,P b){return a.x==b.x&&a.y==b.y;}
+// Todo o estado que o duelo de Porto.h lê ou mostra. Ficam de fora kills e stun, que ele grava e não usa,
+// e os campos do percurso (travel, pullCD, wave, module, drop, dest), parados durante o duelo.
 bool igual(const Porto::Game& g,const Luta& l){
  const Heroi& h=l.herois[0];const auto& e=g.enemies[0];
- return g.p.x==h.p.x&&g.p.y==h.p.y&&g.dir.x==h.dir.x&&g.dir.y==h.dir.y&&g.hp==h.hp&&g.swing==h.swing&&g.dash==h.dash
+ return em(g.p,h.p)&&em(g.dir,h.dir)&&em(g.dashDir,h.dashDir)&&g.tier==l.ritmo&&g.sweep==l.varre&&g.hp==h.hp&&g.swing==h.swing&&g.dash==h.dash
   &&g.rollCD==h.rollCD&&g.netCD==h.netCD&&g.inv==h.inv&&g.hurt==h.hurt&&g.freeze==h.freeze&&g.timer==l.tempo
   &&g.opening==l.abertura&&g.shield==l.escudo&&g.attempts==l.golpes&&g.avoided==l.evitados&&g.blocks==l.bloqueios&&g.won==l.venceu
-  &&e.p.x==l.e.p.x&&e.p.y==l.e.p.y&&e.hp==l.e.hp&&e.wind==l.e.wind&&e.cool==l.e.cool&&e.net==l.e.net&&e.hit==l.e.hit;
+  &&em(e.p,l.e.p)&&em(e.aim,l.e.aim)&&e.hp==l.e.hp&&e.wind==l.e.wind&&e.cool==l.e.cool&&e.net==l.e.net&&e.hit==l.e.hit;
 }
 Comando aleatorio(Sorte& s,Comando c,uint32_t n,P v){
  if(n%12==0){
@@ -96,7 +100,7 @@ void igualAoDueloLocal(){
   Comando c;
   for(uint32_t t=0;t<4000&&!g.won&&g.hp>0;t++){
    if(n%4<2)c=aleatorio(s,c,t,g.p-g.enemies[0].p);
-   else c=Robo{.3,1}.decide(a.luta().retrato(7),a.luta().estado().herois[0]);
+   else c=Robo{.3,1}.decide(a.servidor.retrato(7).value(),a.luta().estado().herois[0]);
    g.tick(Dt,{c.mover,false,c.atacar,c.esquivar,c.rede,false});
    a.tique([&](Ponta&){return c;});
    assert(igual(g,a.luta().estado()));++estados;
@@ -159,10 +163,18 @@ void abuso(){
  std::puts("Abuso: velocidade, excesso, conteudo invalido e queda de conexao contidos");
 }
 
+// Todos os campos de Luta, do inimigo (menos floor, full e stun, que o duelo não muda) e de cada herói.
 bool mesmo(const Instancia& a,const Instancia& b){
  const Luta &x=a.estado(),&y=b.estado();
- if(a.agora()!=b.agora()||x.e.p.x!=y.e.p.x||x.e.p.y!=y.e.p.y||x.e.hp!=y.e.hp||x.e.wind!=y.e.wind||x.herois.size()!=y.herois.size())return false;
- for(size_t i=0;i<x.herois.size();i++)if(x.herois[i].p.x!=y.herois[i].p.x||x.herois[i].p.y!=y.herois[i].p.y||x.herois[i].hp!=y.herois[i].hp)return false;
+ if(a.agora()!=b.agora()||x.ritmo!=y.ritmo||x.alvo!=y.alvo||x.golpes!=y.golpes||x.evitados!=y.evitados||x.bloqueios!=y.bloqueios
+  ||x.abertura!=y.abertura||x.escudo!=y.escudo||x.pausa!=y.pausa||x.tempo!=y.tempo||x.varre!=y.varre||x.venceu!=y.venceu
+  ||!em(x.e.p,y.e.p)||!em(x.e.aim,y.e.aim)||x.e.hp!=y.e.hp||x.e.wind!=y.e.wind||x.e.cool!=y.e.cool||x.e.net!=y.e.net||x.e.hit!=y.e.hit
+  ||x.herois.size()!=y.herois.size())return false;
+ for(size_t i=0;i<x.herois.size();i++){
+  const Heroi &h=x.herois[i],&k=y.herois[i];
+  if(!em(h.p,k.p)||!em(h.dir,k.dir)||!em(h.dashDir,k.dashDir)||!em(h.distancia,k.distancia)||h.hp!=k.hp||h.recebidos!=k.recebidos
+   ||h.swing!=k.swing||h.dash!=k.dash||h.rollCD!=k.rollCD||h.netCD!=k.netCD||h.inv!=k.inv||h.hurt!=k.hurt||h.freeze!=k.freeze)return false;
+ }
  return true;
 }
 void instancias(){
@@ -186,10 +198,38 @@ void instancias(){
  }
  assert(recusados==2700);
  // Um retrato de outra luta não entra no cliente.
- Cliente k(g2,0);k.recebe(s.instancia(g1)->retrato(1));k.atualizaTela();assert(k.visto().tique==0);
- assert(s.instancia(g1)->vaga(5)<0&&s.instancia(g1)->retrato(1).outros.size()==3);
- s.encerra(g1);assert(!s.instancia(g1));assert(s.cria(1,{1,2}));
+ Cliente k(g2,0);k.recebe(s.retrato(1).value());k.atualizaTela();assert(k.visto().tique==0);
+ // Nem quem está em outra luta, nem quem não existe, recebe o estado desta.
+ assert(!s.instancia(g1)->retrato(5)&&!s.instancia(g2)->retrato(1)&&!s.instancia(g1)->retrato(99)&&!s.retrato(99));
+ assert(s.retrato(5)->instancia==g2&&s.retrato(5)->outros.empty());
+ assert(s.retrato(1)->instancia==g1&&s.retrato(1)->outros.size()==3);
+ s.encerra(g1);assert(!s.instancia(g1)&&!s.retrato(1));assert(s.cria(1,{1,2}));
  std::puts("Instancias: limite de quatro, vinculo unico e isolamento");
+}
+
+// Risco conhecido da folga, apontado na revisão: o cliente diz que ainda não viu nada e só esquiva depois do impacto.
+// O teste registra o comportamento de hoje e o seu limite. Não aprova a regra: a decisão fica para a #27.
+struct Fraude {int hp;uint32_t impacto,abertura;};
+Fraude esquivaTardia(bool folga){
+ Servidor s;const uint32_t id=s.cria(1,{1},folga);const auto& a=*s.instancia(id);const Luta& l=a.estado();
+ Fraude f{100,0,0};uint32_t seq=0;
+ for(int t=0;t<600&&!f.abertura&&l.herois[0].hp==100;t++){
+  Comando c;c.seq=++seq;c.visto=0;c.mover={1,0};
+  if(!f.impacto)c.mover={}; else c.esquivar=true;
+  Pacote p;p.instancia=id;p.comandos={c};assert(s.recebe(1,p));
+  const double antes=l.e.wind;
+  s.avanca();
+  if(!f.impacto&&antes>0&&l.e.wind==0)f.impacto=a.agora();
+  if(l.abertura>0)f.abertura=a.agora();
+ }
+ f.hp=l.herois[0].hp;
+ return f;
+}
+void riscoDaFolga(){
+ const Fraude direto=esquivaTardia(false),comFolga=esquivaTardia(true);
+ assert(direto.impacto&&direto.hp==75&&!direto.abertura);
+ assert(comFolga.impacto==direto.impacto&&comFolga.hp==100&&comFolga.abertura==comFolga.impacto+uint32_t(FolgaMaxima));
+ std::printf("Risco da folga: esquiva depois do impacto (tique %u) passa com folga (abertura no %u) e falha sem ela\n",comFolga.impacto,comFolga.abertura);
 }
 
 struct Medida {bool venceu;int recebidos;double tempo;int correcoes;double maior;};
@@ -237,5 +277,5 @@ void tabela(){
 }
 int main(int n,char** a){
  if(n>1&&!std::strcmp(a[1],"tabela")){tabela();return 0;}
- igualAoDueloLocal();previsao();abuso();instancias();combateComAtraso();
+ igualAoDueloLocal();previsao();abuso();riscoDaFolga();instancias();combateComAtraso();
 }

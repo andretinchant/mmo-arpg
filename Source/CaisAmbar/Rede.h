@@ -3,6 +3,7 @@
 #include <cmath>
 #include <deque>
 #include <map>
+#include <optional>
 
 // Autoridade e cliente da luta em Arena.h, sem transporte. Quem integra entrega os Pacotes e os Retratos
 // por onde quiser. Tudo aqui é determinístico e avança em tiques fixos.
@@ -31,6 +32,8 @@ struct Retrato {
 class Instancia {
 public:
  // folga: o golpe só é decidido para cada herói quando chega o comando que ele deu vendo o impacto.
+ // Hipótese em medição, não garantia: "visto" vem do cliente. Quem mentir ganha até FolgaMaxima tiques para
+ // esquivar depois do impacto (ver riscoDaFolga em Testes/rede.cpp). Usar em produção pede tempo validado pela autoridade.
  Instancia(uint32_t numero,int ritmo,std::vector<uint32_t> personagens,bool usaFolga)
  :id(numero),folga(usaFolga),membros(personagens),luta(ritmo,int(personagens.size())),vagas(personagens.size()){}
 
@@ -60,8 +63,11 @@ public:
   if(age&&!resolvendo&&luta.inimigo(Dt,g)){golpe=g;golpe.tique=tique;resolvendo=true;acertou=false;falta.assign(vagas.size(),true);}
   if(resolvendo)resolve();
  }
- Retrato retrato(uint32_t personagem)const{
-  const size_t i=size_t(vaga(personagem));
+ // Só quem tem vaga recebe o estado da luta.
+ std::optional<Retrato> retrato(uint32_t personagem)const{
+  const int minha=vaga(personagem);
+  if(minha<0)return std::nullopt;
+  const size_t i=size_t(minha);
   Retrato r;
   r.instancia=id;r.tique=tique;r.confirmado=vagas[i].feito;r.eu=luta.herois[i];
   for(size_t j=0;j<luta.herois.size();j++)if(j!=i){auto& h=luta.herois[j];r.outros.push_back({h.p,h.dir,h.hp,h.swing,h.dash});}
@@ -129,6 +135,12 @@ public:
  bool recebe(uint32_t personagem,const Pacote& p){
   const auto o=onde.find(personagem);
   return o!=onde.end()&&o->second==p.instancia&&instancias.at(o->second).recebe(personagem,p);
+ }
+ // O retrato sai da luta em que o personagem está: quem pede não escolhe a instância.
+ std::optional<Retrato> retrato(uint32_t personagem)const{
+  const auto o=onde.find(personagem);
+  if(o==onde.end())return std::nullopt;
+  return instancias.at(o->second).retrato(personagem);
  }
  void avanca(){for(auto& i:instancias)i.second.avanca();}
  void encerra(uint32_t id){
