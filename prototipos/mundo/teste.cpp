@@ -187,7 +187,7 @@ void n09n10(){
  for(uint32_t c:{B,C,D}){assert(volta(a,s[c],"n").codigo==Codigo::Ok);assert(a.vista(s[c])->marcador==1);}
  assert(a.abertas()==1); // só a de E
  // Uma chave antiga não leva de volta nem cria outra.
- assert(a.pedeEntrada(s[E],"k",{}).repetido&&pede(a,s[A],"k").codigo==Codigo::ChaveEmUso&&!a.vista(s[A])->incursao&&a.abertas()==1);
+ assert(a.pedeEntrada(s[E],"k",{0,0,1}).repetido&&pede(a,s[A],"k").codigo==Codigo::ChaveEmUso&&!a.vista(s[A])->incursao&&a.abertas()==1);
  std::puts("N09 e N10 conclusao unica, volta e nova incursao");
 }
 
@@ -209,10 +209,10 @@ void atrasados(){
  assert(a.pedeEntrada(s[A],"x1",ab.quando).codigo==Codigo::OutroGrupo&&a.abertas()==0);
  // O mesmo grupo com outra gente também não: o líder pediu vendo A e C, e D entrou no caminho.
  convida(a,s[A],D);assert(aceita(a,s[D],g)==Codigo::Ok);
- assert(a.pedeEntrada(s[A],"x2",ac.quando).codigo==Codigo::ComposicaoMudou&&a.abertas()==0);
+ assert(a.pedeEntrada(s[A],"x2",ac.quando).codigo==Codigo::GrupoMudou&&a.abertas()==0);
  saiDoGrupo(a,s[D]);assert(a.vista(s[A])->quando.versao!=ac.quando.versao); // voltar a ser A e C não é a mesma versão
  {const Vista tres=*a.vista(s[A]);convida(a,s[A],B);aceita(a,s[B],g);const Vista quatro=*a.vista(s[A]);saiDoGrupo(a,s[B]);
-  assert(tres.quando.versao!=quatro.quando.versao&&a.pedeEntrada(s[A],"x3",quatro.quando).codigo==Codigo::ComposicaoMudou&&a.pedeEntrada(s[A],"x3",a.vista(s[A])->quando).codigo==Codigo::ChaveEmUso);}
+  assert(tres.quando.versao!=quatro.quando.versao&&a.pedeEntrada(s[A],"x3",quatro.quando).codigo==Codigo::GrupoMudou&&a.pedeEntrada(s[A],"x3",a.vista(s[A])->quando).codigo==Codigo::ChaveEmUso);}
  // Desistência e volta atrasadas, feitas para a execução anterior.
  const Vista v2=*a.vista(s[A]);const Resultado r2=pede(a,s[A],"2");desiste(a,s[C]);
  const Vista v3=*a.vista(s[A]);const Resultado r3=pede(a,s[A],"3");assert(r3.codigo==Codigo::Ok&&r3.id!=r2.id);
@@ -233,7 +233,7 @@ void atrasados(){
   const Resultado q=a.pedeEntrada(s[A],k,v.quando);assert(q.repetido&&q.codigo==Codigo::Ok&&q.id==id&&q.estado==como&&!q.dentro);
  }
  // Uma entrada com chave nova, mas pedida antes da última, não abre outra. Em grupo ou sozinho.
- assert(a.pedeEntrada(s[A],"5",v3.quando).codigo==Codigo::ComposicaoMudou&&a.abertas()==0);
+ assert(a.pedeEntrada(s[A],"5",v3.quando).codigo==Codigo::GrupoMudou&&a.abertas()==0);
  const Vista so=*a.vista(s[B]);entra(a,{s[B]},"so");volta(a,s[B],"so2");
  assert(a.pedeEntrada(s[B],"so3",so.quando).codigo==Codigo::VinculoMudou&&a.pedeEntrada(s[B],"so",so.quando).repetido&&a.abertas()==0);
  // Cair até expirar também cancela a reserva do grupo, e a repetição conta isso à conexão nova.
@@ -252,14 +252,15 @@ void durante(){
   Ajuste j;j.carga=100;Autoridade a(j);Sessao s[5];for(uint32_t c=1;c<=4;c++)s[c]=a.conecta(c);
   std::vector<Sessao> quem{s[A]};if(!sozinho){junta(a,s[A],{s[B],s[C]});quem={s[A],s[B],s[C]};}
   const Sessao outro=quem.back();
+  const Codigo velho=sozinho?Codigo::VinculoMudou:Codigo::GrupoMudou;
   const auto nada=[&](const char* k,const Vista& v){
-   assert(a.pedeEntrada(s[A],k,v.quando).codigo==Codigo::VinculoMudou&&a.abertas()==0&&a.pedeEntrada(s[A],k,v.quando).repetido&&!a.vista(s[A])->reserva);
-   assert(a.convida(s[A],v.quando,D)==Codigo::VinculoMudou&&a.vista(s[D])->convites.empty());
+   assert(a.pedeEntrada(s[A],k,v.quando).codigo==velho&&a.abertas()==0&&a.pedeEntrada(s[A],k,v.quando).repetido&&!a.vista(s[A])->reserva);
+   assert(a.convida(s[A],v.quando,D)==velho&&a.vista(s[D])->convites.empty());
   };
   // Cada forma de acabar: outro desiste, o prazo vence, alguém conclui e todos voltam.
   Resultado r=pede(a,s[A],"1");const Vista d1=*a.vista(s[A]);assert(d1.reserva==r.id);
   assert(a.pedeEntrada(s[A],"na hora",d1.quando).codigo==Codigo::EmTransferencia);
-  desiste(a,outro);assert(a.vista(s[A])->quando.versao==d1.quando.versao);nada("tarde 1",d1);assert(pede(a,s[A],"1").codigo==Codigo::ChaveEmUso&&a.abertas()==0);
+  desiste(a,outro);nada("tarde 1",d1);assert(pede(a,s[A],"1").codigo==Codigo::ChaveEmUso&&a.abertas()==0);
   r=pede(a,s[A],"2");const Vista d2=*a.vista(s[A]);passa(a,100);assert(!a.vista(s[A])->reserva);nada("tarde 2",d2);
   r=pede(a,s[A],"3");const Vista d3=*a.vista(s[A]);for(Sessao q:quem)a.carregou(q,r.id);
   const Vista d4=*a.vista(s[A]);assert(d4.incursao==r.id);
@@ -271,7 +272,7 @@ void durante(){
  std::puts("Durante: pedido feito no meio de uma entrada nao abre outra depois");
 }
 void vinculos(){
- Autoridade a;const Sessao x=a.conecta(A),y=a.conecta(B);std::map<uint32_t,uint32_t> era;
+ Autoridade a;const Sessao x=a.conecta(A),y=a.conecta(B);std::map<uint32_t,uint32_t> era{{A,1},{B,1}};
  const auto mudou=[&](bool deX,bool deY){for(const auto& [q,m]:{std::pair{x,deX},{y,deY}}){const uint32_t v=a.vista(q)->quando.vinculo;assert(m?v>era[q.personagem]:v==era[q.personagem]);era[q.personagem]=v;}};
  convida(a,x,B);mudou(true,false);
  const uint32_t n=numero(a,y,a.vista(x)->quando.grupo);convida(a,x,B);assert(n&&numero(a,y,a.vista(x)->quando.grupo)==n);mudou(false,false);
@@ -286,6 +287,53 @@ void vinculos(){
  const Sessao z=a.conecta(C);junta(a,x,{y,z});mudou(true,true);const uint32_t vz=a.vista(z)->quando.vinculo;saiDoGrupo(a,z);assert(a.vista(z)->quando.vinculo>vz);mudou(false,false);
  // Os dois lados do fim do grupo, sem reserva no meio.
  saiDoGrupo(a,y);mudou(true,true);
+}
+// O que o líder via deixa de valer quando QUALQUER integrante passa a poder ou a não poder entrar. Quarta revisão.
+void elegibilidade(){
+ for(uint32_t n=2;n<=4;n++)for(uint32_t quem=2;quem<=n;quem++){
+  Ajuste j;j.tolerancia=50;j.carga=100;Autoridade a(j);Sessao s[5];for(uint32_t c=1;c<=4;c++)s[c]=a.conecta(c);
+  std::vector<Sessao> resto;for(uint32_t c=2;c<=n;c++)resto.push_back(s[c]);
+  const uint32_t g=junta(a,s[A],resto);int pedidos=0;
+  const auto chave=[&]{return "p"+std::to_string(pedidos++);};
+  // O grupo ainda não pode entrar. Tira a vista do líder, muda um só integrante e entrega o pedido feito com a vista de antes.
+  const auto muda=[&](auto&& faz){
+   const Vista v=*a.vista(s[A]);
+   const std::string cedo=chave();const Resultado r0=a.pedeEntrada(s[A],cedo,v.quando);assert(r0.codigo!=Codigo::Ok);
+   faz();const size_t abertas=a.abertas();
+   const Vista w=*a.vista(s[A]);assert(w.quando.versao>v.quando.versao&&w.quando.vinculo==v.quando.vinculo&&w.quando.grupo==g);
+   assert(a.pedeEntrada(s[A],chave(),v.quando).codigo==Codigo::GrupoMudou&&a.abertas()==abertas&&!a.vista(s[A])->reserva);
+   assert(n==4||a.convida(s[A],v.quando,D)==Codigo::GrupoMudou);
+   const Resultado r=a.pedeEntrada(s[A],cedo,v.quando);assert(r.repetido&&r.codigo==r0.codigo&&r.id==r0.id); // a recusa original continua a mesma
+  };
+  // Volta da incursão, um de cada vez. quem é o último a voltar.
+  const Vista antes=*a.vista(s[A]);const Resultado r1=pede(a,s[A],"1");for(uint32_t c=1;c<=n;c++)a.carregou(s[c],r1.id);
+  volta(a,s[A],"v");
+  for(uint32_t c=2;c<=n;c++)if(c!=quem)muda([&]{assert(volta(a,s[c],"v").codigo==Codigo::Ok);});
+  muda([&]{assert(volta(a,s[quem],"v").codigo==Codigo::Ok);});
+  // Repetir o pedido já atendido conta a mesma execução e não abre outra.
+  {const Resultado r=a.pedeEntrada(s[A],"1",antes.quando);assert(r.repetido&&r.codigo==Codigo::Ok&&r.id==r1.id&&r.estado==Estado::Encerrada&&a.abertas()==0);}
+  // Cair: a vista de todos prontos não vale mais, nem depois que a pessoa volta.
+  const Vista prontos=*a.vista(s[A]);assert(a.cai(s[quem])==Codigo::Ok);
+  const Vista sem=*a.vista(s[A]);assert(sem.quando.versao>prontos.quando.versao);
+  assert(a.pedeEntrada(s[A],chave(),prontos.quando).codigo==Codigo::GrupoMudou&&a.pedeEntrada(s[A],"ausente",sem.quando).codigo==Codigo::MembroAusente);
+  muda([&]{s[quem]=a.conecta(quem);});
+  assert(a.pedeEntrada(s[A],chave(),prontos.quando).codigo==Codigo::GrupoMudou&&a.pedeEntrada(s[A],"ausente",sem.quando).codigo==Codigo::MembroAusente&&a.abertas()==0);
+  // Trocar de conexão sem a queda ter sido vista também conta.
+  const Vista troca=*a.vista(s[A]);s[quem]=a.conecta(quem);
+  assert(a.vista(s[A])->quando.versao>troca.quando.versao&&a.pedeEntrada(s[A],chave(),troca.quando).codigo==Codigo::GrupoMudou&&a.abertas()==0);
+  // O próprio líder troca de conexão: a vista da anterior não serve na nova.
+  const Vista minha=*a.vista(s[A]);a.cai(s[A]);s[A]=a.conecta(A);assert(a.pedeEntrada(s[A],chave(),minha.quando).codigo==Codigo::GrupoMudou&&a.abertas()==0);
+  // Quem caiu dentro da incursão e expirou sai do grupo. O pedido de antes disso não vale para os que ficaram.
+  const Resultado r2=pede(a,s[A],"2");assert(r2.codigo==Codigo::Ok);for(uint32_t c=1;c<=n;c++)a.carregou(s[c],r2.id);
+  for(uint32_t c=1;c<=n;c++)if(c!=quem)volta(a,s[c],"w");
+  a.cai(s[quem]);const Vista preso=*a.vista(s[A]);passa(a,50);
+  assert(a.abertas()==0&&a.pedeEntrada(s[A],chave(),preso.quando).codigo==(n==2?Codigo::OutroGrupo:Codigo::GrupoMudou)&&a.abertas()==0);
+  // Com a vista de agora, quem ficou entra.
+  assert(pede(a,s[A],"3").codigo==Codigo::Ok&&a.abertas()==1);
+ }
+ // Sozinho, trocar de conexão também gasta a vista.
+ Autoridade a;Sessao x=a.conecta(A);const Vista v=*a.vista(x);x=a.conecta(A);assert(a.pedeEntrada(x,"k",v.quando).codigo==Codigo::VinculoMudou&&a.abertas()==0&&pede(a,x,"q").codigo==Codigo::Ok);
+ std::puts("Elegibilidade: a volta, a queda ou a conexao nova de um integrante gasta a vista do lider");
 }
 // Ir e voltar à mesma situação não ressuscita pedidos feitos antes. Achado na segunda revisão do PR #54.
 void idaEVolta(){
@@ -319,7 +367,7 @@ void idaEVolta(){
  assert(a.aceita(s[B],m,v1)==Codigo::VinculoMudou&&!a.vista(s[B])->quando.grupo&&a.aceita(s[B],m,a.vista(s[B])->quando.vinculo)==Codigo::Ok);
  // Convite atrasado: B aceitou, saiu, e o pedido repetido do líder não o chama de novo.
  {saiDoGrupo(a,s[B]);const Vista l=*a.vista(s[A]);convida(a,s[A],B);assert(a.convida(s[A],l.quando,B)==Codigo::Ok&&a.vista(s[B])->convites.size()==1);
-  aceita(a,s[B],g);saiDoGrupo(a,s[B]);assert(a.convida(s[A],l.quando,B)==Codigo::ComposicaoMudou&&a.vista(s[B])->convites.empty());}
+  aceita(a,s[B],g);saiDoGrupo(a,s[B]);assert(a.convida(s[A],l.quando,B)==Codigo::GrupoMudou&&a.vista(s[B])->convites.empty());}
  // Toda entrada e saída de grupo, reserva ou incursão muda o vínculo de cada atingido. Nada mais muda.
  vinculos();
  // O número de um convite não serve a outra pessoa.
@@ -333,23 +381,28 @@ void sorteado(){
  int tardios=0,entradas=0,conclusoes=0,cancelos=0;size_t maior=0;
  for(int rodada=0;rodada<30;rodada++){
   Ajuste j;j.tolerancia=60;j.carga=40;Autoridade a(j);constexpr uint32_t N=8;
-  std::vector<std::vector<Sessao>> todas(N+1);std::map<uint32_t,int> marcas;std::vector<std::vector<Vista>> telas(N+1);std::set<uint32_t> usados;std::vector<uint32_t> ultimo(N+1);std::map<uint32_t,std::set<uint32_t>> contou;uint32_t maiorId=0;
+  std::vector<std::vector<Sessao>> todas(N+1);std::map<uint32_t,int> marcas;std::vector<std::vector<std::pair<Vista,std::map<uint32_t,uint32_t>>>> telas(N+1);std::set<uint32_t> usados;std::vector<uint32_t> ultimo(N+1);std::map<uint32_t,std::set<uint32_t>> contou;uint32_t maiorId=0;
   for(uint32_t c=1;c<=N;c++)todas[c].push_back(a.conecta(c));
+  // Contagem à parte, feita só do que se vê de fora: quantas vezes cada um mudou de conexão ou de lugar.
+  std::vector<uint32_t> mexeu(N+1);std::vector<std::tuple<size_t,bool,uint32_t,uint32_t>> era(N+1);
+  const auto observa=[&]{for(uint32_t k=1;k<=N;k++){const auto w=a.vista(todas[k].back());const std::tuple<size_t,bool,uint32_t,uint32_t> e{todas[k].size(),bool(w),w?w->reserva:0,w?w->incursao:0};if(e!=era[k]){era[k]=e;++mexeu[k];}}};
+  const auto foto=[&](uint32_t c,uint32_t grupo){std::map<uint32_t,uint32_t> f{{c,mexeu[c]}};for(uint32_t k:a.integrantes(grupo))f[k]=mexeu[k];return f;};
   for(int t=0;t<2500;t++){
    for(int vez=0;vez<3;vez++){
    const uint32_t c=1+sorte(N),outro=1+sorte(N);
    const Sessao s=sorte(12)?todas[c].back():todas[c][sorte(uint32_t(todas[c].size()))];
    // De vez em quando o pedido foi feito vendo uma tela antiga.
-   Vista v=tela(a,s);if(!sorte(6)&&!telas[c].empty())v=telas[c][sorte(uint32_t(telas[c].size()))];else if(telas[c].size()<400)telas[c].push_back(v);
+   observa();Vista v=tela(a,s);auto viu=foto(c,v.quando.grupo);const auto hoje=foto(c,tela(a,todas[c].back()).quando.grupo);
+   if(!sorte(6)&&!telas[c].empty())std::tie(v,viu)=telas[c][telas[c].size()-1-sorte(uint32_t(std::min<size_t>(telas[c].size(),sorte(2)?5:400)))];else if(telas[c].size()<4000)telas[c].push_back({v,viu});
    const auto antes=a.vista(todas[c].back());const bool velha=antes&&(v.incursao!=antes->incursao||v.reserva!=antes->reserva||!(v.quando==antes->quando));
    const std::string chave=std::to_string(sorte(30)?uint32_t(t*3+vez):sorte(50));
    switch(sorte(14)){
     case 0:if(!sorte(12))todas[c].push_back(a.conecta(c));break;
     case 1:if(!sorte(12))a.cai(s);break;
-    case 2:case 3:if(a.convida(s,v.quando,outro)==Codigo::Ok)assert(v.quando==antes->quando);break;
+    case 2:case 3:if(a.convida(s,v.quando,outro)==Codigo::Ok)assert(v.quando==antes->quando&&viu==hoje);break;
     case 4:case 7:case 11:if(sorte(4)){for(const Convite& q:v.convites)if(a.aceita(s,q.numero,v.quando.vinculo)==Codigo::Ok){assert(usados.insert(q.numero).second&&v.quando.vinculo==antes->quando.vinculo);break;}}else a.aceita(s,sorte(maiorId+2),v.quando.vinculo);break;
     case 5:if(!sorte(12)&&a.saiDoGrupo(s,v.quando.grupo,v.quando.vinculo)==Codigo::Ok)assert(v.quando.grupo==antes->quando.grupo&&v.quando.vinculo==antes->quando.vinculo);break;
-    case 6:if(!sorte(7)){const Resultado r=a.pedeEntrada(s,chave,v.quando);maiorId=std::max(maiorId,r.id);if(r.codigo==Codigo::Ok&&!r.repetido)assert(v.quando==antes->quando&&r.dentro);}break;
+    case 6:if(!sorte(7)){const Resultado r=a.pedeEntrada(s,chave,v.quando);maiorId=std::max(maiorId,r.id);if(r.codigo==Codigo::Ok&&!r.repetido)assert(v.quando==antes->quando&&viu==hoje&&r.dentro);}break;
     case 8:if(!sorte(2)&&a.desiste(s,v.reserva)==Codigo::Ok){++cancelos;assert(v.reserva==antes->reserva);}break;
     case 9:if(!sorte(6)){const Resultado r=a.volta(s,chave,v.incursao);if(r.codigo==Codigo::Ok&&!r.repetido)assert(v.incursao==antes->incursao);}break;
     case 10:a.carregou(s,sorte(maiorId+2));break;
@@ -411,5 +464,5 @@ void tabela(){
 
 int main(int n,char** a){
  if(n>1&&!std::strcmp(a[1],"tabela")){tabela();return 0;}
- n01();n02();n03();n04();n05n06();n07n08();n09n10();atrasados();idaEVolta();durante();sorteado();
+ n01();n02();n03();n04();n05n06();n07n08();n09n10();atrasados();idaEVolta();durante();elegibilidade();sorteado();
 }

@@ -32,7 +32,7 @@ inline constexpr double Porta=12,Comprimento=30,MeiaLargura=3,Alcance=1.5;
 
 enum class Codigo {Ok,SessaoInvalida,ChaveVazia,ChaveEmUso,Invalido,GrupoCheio,SemConvite,JaTemGrupo,SemGrupo,SoLider,
                    MembroAusente,EmTransferencia,EmIncursao,ForaDaCidade,ForaDaIncursao,SemReserva,Longe,Fechada,JaFeito,
-                   OutroLugar,OutroGrupo,ComposicaoMudou,VinculoMudou};
+                   OutroLugar,OutroGrupo,GrupoMudou,VinculoMudou};
 enum class Fase {Reservada,Percurso,Concluida};
 // Em que pé está agora a execução de que um resultado fala. As três últimas são finais.
 enum class Estado {Nenhum,Reservada,EmCurso,Concluida,Cancelada,Vencida,Encerrada};
@@ -44,8 +44,8 @@ struct Sessao {uint32_t personagem=0,numero=0;};
 struct Resultado {Codigo codigo=Codigo::Ok;uint32_t id=0;bool repetido=false;Estado estado=Estado::Nenhum;bool dentro=false;};
 
 // O que a pessoa via ao pedir. Vai junto do pedido, e só vale se ainda for assim. Os dois contadores só sobem:
-// versao é do grupo e muda com os integrantes e a cada entrada reservada; vinculo é do personagem e muda
-// sempre que ele entra ou sai de grupo, reserva ou incursão.
+// vinculo é do personagem e muda quando ele entra ou sai de grupo, reserva ou incursão, cai ou se conecta; versao é
+// do grupo e muda sempre que isso acontece com qualquer integrante.
 struct Momento {uint32_t grupo=0,versao=0,vinculo=0;bool operator==(const Momento&)const=default;};
 struct Convite {uint32_t numero=0,grupo=0,de=0;};
 struct Visto {uint32_t personagem=0;P p;bool ligado=true;};
@@ -71,14 +71,14 @@ public:
   Ficha& f=i->second;
   if(novo)f.p=praca();
   recarrega(personagem,f);
-  f.ligado=true;
+  f.ligado=true;mudou(f);
   return {personagem,++f.sessao};
  }
  // Só a conexão atual pode cair: a queda de uma antiga chega tarde e não derruba a nova.
  Codigo cai(Sessao s){
   Ficha* f=valida(s);
   if(!f)return Codigo::SessaoInvalida;
-  f->ligado=false;f->caiu=tique;recarrega(s.personagem,*f);
+  f->ligado=false;f->caiu=tique;recarrega(s.personagem,*f);mudou(*f);
   return Codigo::Ok;
  }
 
@@ -112,7 +112,7 @@ public:
   if(f->grupo&&grupos.at(f->grupo).lider!=s.personagem)return Codigo::SoLider;
   if(const Codigo c=confere(quando,*f);c!=Codigo::Ok)return c;
   if(!f->grupo){
-   f->grupo=++ultimo;++f->vinculo;grupos[f->grupo]={s.personagem,1,{s.personagem},{}};
+   f->grupo=++ultimo;grupos[f->grupo]={s.personagem,1,{s.personagem},{}};mudou(*f);
   }
   Grupo& g=grupos.at(f->grupo);
   if(g.membros.size()>=MaxGrupo)return Codigo::GrupoCheio;
@@ -131,7 +131,7 @@ public:
   Grupo& g=i->second;
   if(f->reserva||fichas.at(g.lider).reserva)return Codigo::EmTransferencia; // a composição reservada não muda
   if(g.membros.size()>=MaxGrupo)return Codigo::GrupoCheio;
-  g.convites.erase(s.personagem);g.membros.push_back(s.personagem);++g.versao;f->grupo=i->first;++f->vinculo;
+  g.convites.erase(s.personagem);g.membros.push_back(s.personagem);f->grupo=i->first;mudou(*f);
   return Codigo::Ok;
  }
  Codigo saiDoGrupo(Sessao s,uint32_t grupo,uint32_t vinculo){
@@ -146,8 +146,8 @@ public:
  }
 
  // ---- Entrada em duas fases
- // Reserva uma execução para a composição que o líder estava vendo, e só se nada mudou com ele desde então: um
- // pedido feito durante outra reserva ou incursão não abre uma segunda quando ela acaba. Ninguém sai da cidade ainda.
+ // Reserva uma execução para a composição que o líder estava vendo, e só se nada mudou com o grupo desde então:
+ // um pedido feito antes de todos poderem entrar não vale quando passam a poder. Ninguém sai da cidade ainda.
  Resultado pedeEntrada(Sessao s,const std::string& chave,Momento quando){return operacao(s,chave,{'e',quando,0},[&](Ficha& f)->Resultado{
   if(f.incursao)return {Codigo::EmIncursao,f.incursao};
   if(f.reserva)return {Codigo::EmTransferencia,f.reserva};
@@ -166,8 +166,7 @@ public:
   }
   const uint32_t id=++ultimo;
   incursoes[id]={Fase::Reservada,quem,{},false,tique+ajuste.carga};
-  for(uint32_t c:quem){Ficha& m=fichas.at(c);m.reserva=id;++m.vinculo;}
-  if(f.grupo)++grupos.at(f.grupo).versao;
+  for(uint32_t c:quem){Ficha& m=fichas.at(c);m.reserva=id;mudou(m);}
   return {Codigo::Ok,id};
  });}
  // O cliente terminou de carregar. Quando o último termina, todos mudam de lugar no mesmo passo.
@@ -180,7 +179,7 @@ public:
   i.prontos.insert(s.personagem);
   if(i.prontos.size()<i.membros.size())return Codigo::Ok;
   i.fase=Fase::Percurso;
-  for(size_t k=0;k<i.membros.size();k++){Ficha& m=fichas.at(i.membros[k]);m.reserva=0;m.incursao=id;++m.vinculo;m.p={Entrada.x,Entrada.y+double(k)*.8-1.2};}
+  for(size_t k=0;k<i.membros.size();k++){Ficha& m=fichas.at(i.membros[k]);m.reserva=0;m.incursao=id;mudou(m);m.p={Entrada.x,Entrada.y+double(k)*.8-1.2};}
   return Codigo::Ok;
  }
  // Qualquer integrante desiste enquanto a entrada não aconteceu. Todos continuam na cidade.
@@ -254,7 +253,8 @@ public:
  }
  // Para testes e operação. Não é resposta a cliente.
  size_t abertas()const{return incursoes.size();}
- size_t emGrupo(uint32_t grupo)const{const auto g=grupos.find(grupo);return g==grupos.end()?0:g->second.membros.size();}
+ size_t emGrupo(uint32_t grupo)const{return integrantes(grupo).size();}
+ std::vector<uint32_t> integrantes(uint32_t grupo)const{const auto g=grupos.find(grupo);return g==grupos.end()?std::vector<uint32_t>{}:g->second.membros;}
  std::vector<uint32_t> membros(uint32_t incursao)const{const auto i=incursoes.find(incursao);return i==incursoes.end()?std::vector<uint32_t>{}:i->second.membros;}
  uint32_t agora()const{return tique;}
 private:
@@ -270,10 +270,13 @@ private:
  struct Grupo {uint32_t lider=0,versao=1;std::vector<uint32_t> membros;std::map<uint32_t,uint32_t> convites;}; // convidado: número
  struct Incursao {Fase fase=Fase::Reservada;std::vector<uint32_t> membros;std::set<uint32_t> prontos;bool aberta=false;uint32_t prazo=0;};
 
+ // Toda mudança que decide se alguém pode entrar passa por aqui. Assim, o que o líder via deixa de valer também
+ // quando é outro integrante que volta, cai ou se conecta.
+ void mudou(Ficha& f){++f.vinculo;if(f.grupo)++grupos.at(f.grupo).versao;}
  Momento momento(const Ficha& f)const{return {f.grupo,f.grupo?grupos.at(f.grupo).versao:0,f.vinculo};}
  Codigo confere(Momento m,const Ficha& f)const{
   const Momento agora=momento(f);
-  return m.grupo!=agora.grupo?Codigo::OutroGrupo:m.versao!=agora.versao?Codigo::ComposicaoMudou:m.vinculo!=agora.vinculo?Codigo::VinculoMudou:Codigo::Ok;
+  return m.grupo!=agora.grupo?Codigo::OutroGrupo:m.versao!=agora.versao?Codigo::GrupoMudou:m.vinculo!=agora.vinculo?Codigo::VinculoMudou:Codigo::Ok;
  }
  P praca()const{return {ajuste.cidade/2,ajuste.cidade/2};}
  const Ficha* valida(Sessao s)const{
@@ -305,21 +308,21 @@ private:
  void recarrega(uint32_t c,const Ficha& f){if(f.reserva)incursoes.at(f.reserva).prontos.erase(c);}
  void cancela(uint32_t id,Estado porque){
   const auto i=incursoes.find(id);
-  for(uint32_t c:i->second.membros){Ficha& m=fichas.at(c);m.reserva=0;++m.vinculo;}
+  for(uint32_t c:i->second.membros){Ficha& m=fichas.at(c);m.reserva=0;mudou(m);}
   incursoes.erase(i);finais[id]=porque;
  }
  void sai(uint32_t c,Ficha& f){
   const auto i=incursoes.find(f.incursao);
-  f.incursao=0;++f.vinculo;
+  f.incursao=0;mudou(f);
   std::erase(i->second.membros,c);
   if(i->second.membros.empty()){finais[i->first]=Estado::Encerrada;incursoes.erase(i);}
  }
  void desliga(uint32_t c,Ficha& f){
   const auto i=grupos.find(f.grupo);Grupo& g=i->second;
-  f.grupo=0;++f.vinculo;std::erase(g.membros,c);++g.versao;
+  mudou(f);f.grupo=0;std::erase(g.membros,c);
   if(g.membros.size()>1){if(g.lider==c)g.lider=g.membros.front();return;}
   // Um grupo de um é o jogo solo.
-  for(uint32_t m:g.membros){fichas.at(m).grupo=0;++fichas.at(m).vinculo;}
+  for(uint32_t m:g.membros){Ficha& u=fichas.at(m);mudou(u);u.grupo=0;}
   grupos.erase(i);
  }
 
