@@ -129,6 +129,7 @@ void ACaisPawn::BuildPort(){
  Part(Crane,0,{0,0,422},{80,80,960},Gold);Part(Crane,0,{0,-310,900},{69,910,65},Gold);
  Part(Crane,0,{0,-695,795},{10,10,210},Dark);
  Part(Crane,0,{0,-695,700},{70,95,40},Gold);
+ BuildVisualProps(Low);
  // Casas calcificadas e entrada da eclusa.
  for(int I=0;I<12;++I){
   auto* House=Group(Root);House->SetRelativeLocation(Loc({I*4.6-3,31.+I%3},-2));
@@ -150,20 +151,7 @@ void ACaisPawn::BuildPort(){
 void ACaisPawn::BuildCast(){
  using namespace Porto;
  auto* Root=GetRootComponent();
- Hero=Group(Root);
- for(int S:{-1,1}){
-  Part(Hero,0,{4,S*21.,29},{49,32,58},Dark);
-  Part(Hero,1,{0,S*41.,105},{61,43,57},Steel);
- }
- Part(Hero,0,{0,0,88},{64,69,81},TEXT("D08C28"));
- Part(Hero,1,{1,0,150},{73,76,76},Gold);
- Part(Hero,0,{32,0,148},{22,65,26},Dark);
- Part(Hero,0,{45,0,149},{5,47,9},Mint);
- Part(Hero,0,{-42,0,99},{33,64,83},Red);
- Part(Hero,0,{-60,0,110},{7,48,12},Ivory);
- Hammer=Group(Hero);Hammer->SetRelativeLocation({18,21,100});
- Part(Hammer,2,{62,0,0},{13,13,137},Ivory,FRotator(90,0,0));
- Part(Hammer,0,{131,0,0},{58,97,63},Steel);Part(Hammer,0,{133,0,0},{19,102,68},Gold);
+ BuildEngineerVisual(Root);
  Drone=Group(Root);
  Part(Drone,1,{0,0,0},{48,76,38},Mint);
  for(int S:{-1,1})Part(Drone,2,{0,S*48.,0},{49,49,12},Dark);
@@ -180,7 +168,12 @@ void ACaisPawn::BuildCast(){
  Part(LineCue,0,{98,0,0},{4,100,5},Red);
  for(int J=1;J<5;J++)Part(LineCue,0,{20.*J,0,0},{3,100,4},Red);
  ImpactCue=Group(Root);
- for(int J=0;J<8;J++)Part(ImpactCue,1,{6.25+12.5*J,0,0},{14,42.-4*J,20.-1.5*J},TEXT("DD6941"));
+ // Segments overlap along the committed line; physical strike geometry is unchanged.
+ for(int J=0;J<8;J++){
+  Part(ImpactCue,1,{6.25+12.5*J,0,0},{J==0||J==7?12.5:15.5,52.-5*J,32.-3*J},TEXT("C66848"));
+  Part(ImpactCue,1,{6.25+12.5*J,0,14.-J*1.3},{11,35.-3*J,12.-J},TEXT("E0B38B"));
+  for(int S:{-1,1})Part(ImpactCue,1,{6.25+12.5*J,S*(15.-J),-6},{5.5,14.-J,8},Ivory);
+ }
  GuardCue=Group(Root);
  RecoveryCue=Group(Root);
  // Mesmos centro/raio do predicado de recorte. Segmentos de arco no piso caminhável.
@@ -204,18 +197,21 @@ void ACaisPawn::BuildCast(){
   bool Big=G.enemies[I].boss();
   auto* N=Foes[I]=Group(Root);
   N->SetRelativeScale3D(FVector(Big?1.8:1.));
-  Part(N,1,{0,0,84},{115,108,133},TEXT("B34732"));
-  for(int J=0;J<8;J++){
-   auto* Arm=Group(N);Arm->SetRelativeRotation(FRotator(0,45.*J,0));
-   Part(Arm,1,{50,0,30},{97,30,36},TEXT("DD6941"),FRotator(-23,0,0));
-   Part(Arm,1,{90,0,17},{37,23,20},Ivory);
-   Part(Arm,1,{39,0,86},{57,43,38},Ivory,FRotator(-30,0,0));
+  if(I==0)BuildFirstOctopusVisual(N);
+  else{
+   Part(N,1,{0,0,84},{115,108,133},TEXT("B34732"));
+   for(int J=0;J<8;J++){
+    auto* Arm=Group(N);Arm->SetRelativeRotation(FRotator(0,45.*J,0));
+    Part(Arm,1,{50,0,30},{97,30,36},TEXT("DD6941"),FRotator(-23,0,0));
+    Part(Arm,1,{90,0,17},{37,23,20},Ivory);
+    Part(Arm,1,{39,0,86},{57,43,38},Ivory,FRotator(-30,0,0));
+   }
+   for(int S:{-1,1}){
+    Part(N,1,{43,S*23.,116},{22,29,23},Gold);
+    Part(N,1,{53,S*23.,116},{8,22,8},Dark);
+   }
+   if(Big)for(int J=0;J<3;++J)Part(N,2,{-15,0,142.+J*14},{112.-J*22,112.-J*22,21},Ivory);
   }
-  for(int S:{-1,1}){
-   Part(N,1,{43,S*23.,116},{22,29,23},Gold);
-   Part(N,1,{53,S*23.,116},{8,22,8},Dark);
-  }
-  if(Big)for(int J=0;J<3;++J)Part(N,2,{-15,0,142.+J*14},{112.-J*22,112.-J*22,21},Ivory);
   Nets[I]=Group(N);
   for(int J=0;J<6;J++)Part(Nets[I],0,{0,0,105},{174,6,7},Mint,FRotator(0,J*30.,0));
   Warnings[I]=Group(Root);
@@ -231,6 +227,7 @@ void ACaisPawn::Refresh(float Dt){
  Hero->SetRelativeLocation(V);
  Hero->SetRelativeRotation(FRotator(G.dash>0?-32:0,FMath::RadiansToDegrees(std::atan2(G.dir.x,G.dir.y)),G.hurt*64));
  Hammer->SetRelativeRotation(FRotator(0,G.swing>0?90-G.swing*465:40,0));
+ RefreshEngineerVisual(Dt);
  Drone->SetRelativeLocation(V+FVector(-68,-95,156+std::sin(Clock*4.)*17));
 
  Diamond->SetVisibility(!G.tier,true);
@@ -259,6 +256,7 @@ void ACaisPawn::Refresh(float Dt){
   if(Locked)Vect=G.lockedFacing;
   const double Tilt=I==0&&G.guardEncounter()&&G.phase==Phase::Recover?-20.:E.hit*180;
   Foes[I]->SetRelativeRotation(FRotator(Tilt,FMath::RadiansToDegrees(std::atan2(Vect.x,Vect.y)),E.wind*23));
+  if(I==0)RefreshFirstOctopusVisual(Visible);
   Nets[I]->SetVisibility(E.hp>0&&Visible&&E.net>0,true);
   Warnings[I]->SetRelativeScale3D(FVector(G.tier?G.radius()/1.55:1.));
   Warnings[I]->SetVisibility(E.hp>0&&E.wind>0&&G.floor==E.floor&&!(I==0&&G.lineWarning()),true);
