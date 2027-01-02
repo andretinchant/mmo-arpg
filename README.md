@@ -62,7 +62,7 @@ cd mmo-arpg
 .\Iniciar.bat
 ```
 
-A cena é construída ao iniciar Play. Em 01/01/2027 a build e a abertura reais no UE 5.9 foram evidenciadas em #29, e André relatou jogar a rota e derrotar os inimigos/chefe; conferência visual completa de HUD/teclas e captura da #1 ainda pendentes. A variante G de #31 foi compilada e aberta em build real separada e André relatou que melhorou muito, com motivo para se movimentar. Isto não confirma todos os ritmos, balanceamento final ou integração ao mapa. A simulação independente pode ser testada com `bash tools/test.sh` em Linux com GCC e C++20; o laboratório portátil da sede usa `bash prototipos/sede/executar.sh test`. A prévia web #14 e a simulação de rede #28 seguem em PRs separadas, sem publicação ou prova de conexão Unreal real.
+A cena é construída ao iniciar Play. Em 01/01/2027 a build e a abertura reais no UE 5.9 foram evidenciadas em #29, e André relatou jogar a rota e derrotar os inimigos/chefe; conferência visual completa de HUD/teclas e captura da #1 ainda pendentes. A variante G de #31 foi compilada e aberta em build real separada e André relatou que melhorou muito, com motivo para se movimentar. Isto não confirma todos os ritmos, balanceamento final ou integração ao mapa. A simulação independente pode ser testada com `bash tools/test.sh` em Linux com GCC e C++20; o laboratório portátil da sede usa `bash prototipos/sede/executar.sh test`. A prévia web #14 não foi publicada. A simulação de rede #28 foi integrada em 4ad4ea4, independente do Unreal e sem prova de conexão real.
 
 ## Desenvolvimento
 
