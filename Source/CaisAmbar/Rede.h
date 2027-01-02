@@ -1,0 +1,216 @@
+#pragma once
+#include "Arena.h"
+#include <cmath>
+#include <deque>
+#include <map>
+#include <optional>
+
+// Autoridade e cliente da luta em Arena.h, sem transporte. Quem integra entrega os Pacotes e os Retratos
+// por onde quiser. Tudo aqui é determinístico e avança em tiques fixos.
+namespace Rede {
+using namespace Arena;
+inline constexpr int Hz=60;
+inline constexpr double Dt=1./Hz;
+inline constexpr int Redundancia=12;   // cada pacote repete os últimos comandos ainda não confirmados
+inline constexpr int Espera=6;         // tiques sem comando antes de o herói seguir parado
+inline constexpr int FolgaMaxima=15;   // 250 ms: limite da espera pela tela do jogador
+
+struct Pacote {uint32_t instancia=0;std::vector<Comando> comandos;};
+
+// O que a autoridade conta a um integrante. Os outros heróis vão só com o que aparece na tela.
+struct Outro {P p{},dir{};int hp=0;double swing=0,dash=0;};
+struct Retrato {
+ uint32_t instancia=0,tique=0,confirmado=0;
+ Heroi eu;
+ std::vector<Outro> outros;
+ P inimigo{},mira{};
+ int hpInimigo=0;
+ double preparo=0,sinal=0,abertura=0,recarga=0;
+ bool varre=false,venceu=false,perdida=false;
+};
+
+class Instancia {
+public:
+ // folga: o golpe só é decidido para cada herói quando chega o comando que ele deu vendo o impacto.
+ // Hipótese em medição, não garantia: "visto" vem do cliente. Quem mentir ganha até FolgaMaxima tiques para
+ // esquivar depois do impacto (ver riscoDaFolga em Testes/rede.cpp). Usar em produção pede tempo validado pela autoridade.
+ Instancia(uint32_t numero,int ritmo,std::vector<uint32_t> personagens,bool usaFolga)
+ :id(numero),folga(usaFolga),membros(personagens),luta(ritmo,int(personagens.size())),vagas(personagens.size()){}
+
+ int vaga(uint32_t personagem)const{
+  for(size_t i=0;i<membros.size();i++)if(membros[i]==personagem)return int(i);
+  return -1;
+ }
+ bool recebe(uint32_t personagem,const Pacote& p){
+  const int i=vaga(personagem);
+  if(i<0||p.instancia!=id||p.comandos.size()>size_t(Redundancia))return false;
+  for(const Comando& c:p.comandos)if(!std::isfinite(c.mover.x)||!std::isfinite(c.mover.y)||c.visto>tique)return false;
+  auto& v=vagas[size_t(i)];
+  for(const Comando& c:p.comandos){
+   const uint32_t ultimo=v.fila.empty()?v.feito:v.fila.back().seq;
+   // Repetidos são ignorados. Um salto na ordem só acontece se a perda passar da redundância.
+   if(c.seq>ultimo&&c.seq-ultimo<=uint32_t(4*Hz)&&v.fila.size()<size_t(2*Hz))v.fila.push_back(c);
+  }
+  return true;
+ }
+ void avanca(){
+  if(luta.encerrada())return;
+  ++tique;
+  const bool age=luta.relogios(Dt);
+  for(size_t i=0;i<vagas.size();i++)passos(int(i));
+  if(luta.venceu)return;
+  Golpe g;
+  if(age&&!resolvendo&&luta.inimigo(Dt,g)){golpe=g;golpe.tique=tique;resolvendo=true;acertou=false;falta.assign(vagas.size(),true);}
+  if(resolvendo)resolve();
+ }
+ // Só quem tem vaga recebe o estado da luta.
+ std::optional<Retrato> retrato(uint32_t personagem)const{
+  const int minha=vaga(personagem);
+  if(minha<0)return std::nullopt;
+  const size_t i=size_t(minha);
+  Retrato r;
+  r.instancia=id;r.tique=tique;r.confirmado=vagas[i].feito;r.eu=luta.herois[i];
+  for(size_t j=0;j<luta.herois.size();j++)if(j!=i){auto& h=luta.herois[j];r.outros.push_back({h.p,h.dir,h.hp,h.swing,h.dash});}
+  r.inimigo=luta.e.p;r.mira=luta.e.aim;r.hpInimigo=luta.e.hp;
+  r.preparo=luta.e.wind;r.sinal=luta.sinal();r.abertura=luta.abertura;r.recarga=luta.e.cool;
+  r.varre=luta.varre;r.venceu=luta.venceu;r.perdida=luta.perdida();
+  return r;
+ }
+ const std::vector<uint32_t>& integrantes()const{return membros;}
+ const Luta& estado()const{return luta;}
+ uint32_t agora()const{return tique;}
+ const uint32_t id;
+private:
+ struct Vaga {std::deque<Comando> fila;uint32_t feito=0,visto=0;int credito=0,parado=0;};
+ // Um comando por tique, e até dois para recuperar atraso. O crédito impede andar mais rápido que o relógio.
+ void passos(int i){
+  auto& v=vagas[size_t(i)];
+  v.credito=std::min(v.credito+1,2*Espera);
+  int n=0;
+  while(!v.fila.empty()&&v.credito>0&&n<(v.fila.size()>2?2:1)){
+   const Comando c=v.fila.front();v.fila.pop_front();
+   luta.heroi(i,Dt,c);
+   v.feito=c.seq;v.visto=std::max(v.visto,c.visto);--v.credito;++n;
+  }
+  if(n){v.parado=0;return;}
+  // Cair a conexão não congela recargas nem invulnerabilidade: o herói segue parado.
+  if(++v.parado>Espera&&v.credito>0){luta.heroi(i,Dt,{});--v.credito;}
+ }
+ void resolve(){
+  bool todos=true;
+  for(size_t i=0;i<vagas.size();i++){
+   if(!falta[i])continue;
+   const bool viu=vagas[i].visto+1>=golpe.tique,esgotou=tique-golpe.tique>=uint32_t(FolgaMaxima);
+   if(!folga||viu||esgotou){acertou|=luta.atinge(int(i),golpe);falta[i]=false;}
+   else if(luta.herois[i].vivo())todos=false;
+  }
+  if(todos){luta.conclui(acertou);resolvendo=false;}
+ }
+ bool folga;
+ std::vector<uint32_t> membros;
+ Luta luta;
+ std::vector<Vaga> vagas;
+ uint32_t tique=0;
+ bool resolvendo=false,acertou=false;
+ Golpe golpe;
+ std::vector<bool> falta;
+};
+
+// Cria e guarda instâncias. Um personagem participa de no máximo uma por vez.
+class Servidor {
+public:
+ uint32_t cria(int ritmo,const std::vector<uint32_t>& personagens,bool folga=true){
+  if(personagens.empty()||personagens.size()>size_t(MaxJogadores)||ritmo<1||ritmo>3)return 0;
+  for(size_t i=0;i<personagens.size();i++){
+   if(onde.count(personagens[i]))return 0;
+   for(size_t j=0;j<i;j++)if(personagens[j]==personagens[i])return 0;
+  }
+  const uint32_t id=++ultima;
+  instancias.emplace(id,Instancia(id,ritmo,personagens,folga));
+  for(uint32_t c:personagens)onde[c]=id;
+  return id;
+ }
+ // personagem vem da sessão validada por quem integra, nunca do conteúdo do pacote. Conta, guilda pessoal
+ // e party são entidades próprias e ficam fora daqui: a vaga é só do personagem admitido.
+ bool recebe(uint32_t personagem,const Pacote& p){
+  const auto o=onde.find(personagem);
+  return o!=onde.end()&&o->second==p.instancia&&instancias.at(o->second).recebe(personagem,p);
+ }
+ // O retrato sai da luta em que o personagem está: quem pede não escolhe a instância.
+ std::optional<Retrato> retrato(uint32_t personagem)const{
+  const auto o=onde.find(personagem);
+  if(o==onde.end())return std::nullopt;
+  return instancias.at(o->second).retrato(personagem);
+ }
+ void avanca(){for(auto& i:instancias)i.second.avanca();}
+ void encerra(uint32_t id){
+  const auto i=instancias.find(id);
+  if(i==instancias.end())return;
+  for(uint32_t c:i->second.integrantes())onde.erase(c);
+  instancias.erase(i);
+ }
+ const Instancia* instancia(uint32_t id)const{const auto i=instancias.find(id);return i==instancias.end()?nullptr:&i->second;}
+private:
+ uint32_t ultima=0;
+ std::map<uint32_t,Instancia> instancias;
+ std::map<uint32_t,uint32_t> onde;
+};
+
+class Cliente {
+public:
+ Cliente(uint32_t instancia,int atrasoDeTela):id(instancia),tela(uint32_t(atrasoDeTela)){}
+ // Aplica o comando na hora, sem esperar a autoridade, e devolve o pacote a enviar.
+ Pacote comanda(Comando c){
+  c.seq=++seq;c.visto=mostrado.tique;
+  pendentes.push_back({c,{}});
+  if(pronto&&eu.vivo())mover(eu,Dt,c);
+  pendentes.back().depois=eu;
+  Pacote p;p.instancia=id;
+  const size_t n=std::min(pendentes.size(),size_t(Redundancia));
+  for(size_t i=pendentes.size()-n;i<pendentes.size();i++)p.comandos.push_back(pendentes[i].comando);
+  return p;
+ }
+ void recebe(const Retrato& r){
+  if(r.instancia!=id)return;
+  fila[r.tique]=r;
+  if(!pronto||r.tique>novo){
+   novo=r.tique;
+   corrige(r);
+   pronto=true;
+  }
+ }
+ // O inimigo e os outros aparecem um pouco no passado, para absorver a variação do atraso.
+ void atualizaTela(){
+  if(!pronto)return;
+  const uint32_t alvo=novo>tela?novo-tela:0;
+  auto i=fila.upper_bound(alvo);
+  if(i==fila.begin())return;
+  --i;
+  if(i->first>=mostrado.tique)mostrado=i->second;
+  fila.erase(fila.begin(),i);
+ }
+ const Heroi& heroi()const{return eu;}
+ const Retrato& visto()const{return mostrado;}
+ int correcoes=0;
+ double maiorCorrecao=0;
+private:
+ struct Pendente {Comando comando;Heroi depois;};
+ void corrige(const Retrato& r){
+  const Heroi* previsto=nullptr;
+  for(auto& p:pendentes)if(p.comando.seq==r.confirmado)previsto=&p.depois;
+  if(previsto){
+   const double erro=(previsto->p-r.eu.p).len();
+   if(erro>1e-9){++correcoes;maiorCorrecao=std::max(maiorCorrecao,erro);}
+  }
+  while(!pendentes.empty()&&pendentes.front().comando.seq<=r.confirmado)pendentes.pop_front();
+  eu=r.eu;
+  for(auto& p:pendentes){if(eu.vivo())mover(eu,Dt,p.comando);p.depois=eu;}
+ }
+ uint32_t id,tela,seq=0,novo=0;
+ bool pronto=false;
+ Heroi eu;
+ std::deque<Pendente> pendentes;
+ std::map<uint32_t,Retrato> fila;
+ Retrato mostrado;
+};
+}
