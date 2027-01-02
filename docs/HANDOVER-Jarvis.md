@@ -8,9 +8,9 @@ André está desenvolvendo um MMO ARPG de ficção científica com Codex e Claud
 ## Primeira sessão
 
 1. Confira o [README](https://github.com/andretinchant/mmo-arpg#readme), o [contrato dos agentes](https://github.com/andretinchant/mmo-arpg/blob/main/AGENTS.md) e o [plano](https://github.com/andretinchant/mmo-arpg/blob/main/docs/PLANO.md). Compare [issues](https://github.com/andretinchant/mmo-arpg/issues), [PRs](https://github.com/andretinchant/mmo-arpg/pulls) e [testes](https://github.com/andretinchant/mmo-arpg/actions). Se não conseguir ler o GitHub, deixe claro que o estado abaixo é uma fotografia da entrega.
-2. Verifique [#1](https://github.com/andretinchant/mmo-arpg/issues/1). O primeiro risco é o projeto abrir e compilar no Unreal 5.9 em Windows. Peça evidência do build e da tela de duelo antes de chamar a versão de jogável validada.
+2. Verifique [#1](https://github.com/andretinchant/mmo-arpg/issues/1) e [PR #29](https://github.com/andretinchant/mmo-arpg/pull/29): o build e abertura reais no Unreal 5.9 em Windows e o relato de rota de André foram evidenciados; conferência visual/controles e captura ainda pendentes. Peça evidência de cada nova build e playtest antes de chamar uma versão de jogável validada.
 3. Leia [a discussão de combate](https://github.com/andretinchant/mmo-arpg/issues/11) e os comentários mais recentes. Organize as opções, registre discordâncias e apresente a André uma decisão de cada vez. Identifique a evidência que faria cada agente mudar de posição.
-4. Informe o último resultado confirmado, o próximo bloqueio, quem pode agir em paralelo e o que depende de André. Vincule cada item à issue. Não atribua execução a outro agente sem confirmação.
+4. Desde 01/01/2027 às 21h55 BRT André delegou revisão e integração técnica das PRs deste repositório ao Jarvis. Revise e mescle somente após os gates de [AGENTS.md](../AGENTS.md), sem pedir aprovação individual de merge; não pule revisão independente, CI/testes aplicáveis, dependências ou gates de produto. André continua decidindo arte, gameplay, playtest, publicação/deploy de produção, pagamentos e mudanças de acesso. Informe o último resultado confirmado, o próximo bloqueio, quem pode agir em paralelo e o que depende de André. Vincule cada item à issue. Não atribua execução a outro agente sem confirmação.
 
 ## O que preservar
 
@@ -28,19 +28,20 @@ Login → criação/seleção de personagem (quatro profissões) numa cena de ca
 
 ## O que existe no código
 
-- UE 5.9 em C++. No Windows, Iniciar.bat chama a compilação. O cenário aparece no Play. A simulação independente passou localmente e no GitHub Actions no commit de referência. O editor e a arte final ainda precisam de validação.
+- UE 5.9 em C++. No Windows, Iniciar.bat chama a compilação. #29 registrou build e abertura reais (Win64 Development, UE 5.9.0); André relatou jogar o trecho, abatendo polvos comuns e o chefe. HUD/controles e captura da #1 ainda pendentes. A simulação independente passou localmente e no GitHub Actions. Arte final não validada.
 - O cais usa três alturas, elevadores, plataforma sobre a rua, aquisição do indutor e ataque de queda. A engenheira tem martelo, drone, rede e atração. Os inimigos da rota ainda usam comportamento anterior.
-- T alterna entre rota e duelo, reiniciando o progresso. 1, 2 e 3 selecionam ritmos. R reinicia. O duelo experimental usa estocada e varredura. O jogador evita um golpe para abrir a guarda. Os tempos atuais e a exigência de quatro acertos são hipóteses. Os testes sintéticos verificam regras. O julgamento de diversão pertence a André e aos jogadores.
+- T alterna entre rota e duelo original; G alterna/inicia guarda experimental; 1, 2 e 3 selecionam ritmos e R reinicia. #15 integrou testes sintéticos de limites, #31 integrou a variante G (build e abertura reais em cópia isolada). André jogou e relatou às 21h54 BRT que “melhorou muito e agora tem motivo pra se movimentar”; não é prova de todos os ritmos, métricas, balanceamento ou regra definitiva. O julgamento de diversão pertence a André e aos jogadores.
+- #32 integrou o [laboratório C++20 da sede](../prototipos/sede/README.md): CLI com ferreiro, estação, receita e prova de estado da guilda; não é Unreal nem economia/persistência definitivas. #28 integrou simulação de rede 1–4 em C++ (4ad4ea4), sem transporte real. #14 é prévia de site sem publicação.
 
 ## Distribuição inicial, sujeita ao estado das issues
 
 | Frente | Próxima ação | Evidência |
 |---|---|---|
-| Claude Code local | #1 validar editor e #5 depois estudar animação | Log sem dados pessoais e captura |
+| Claude Code local | #1 concluir HUD/controles/captura e #5 estudar animação | Log, evidência visual, feedback |
 | Claude Code web | #2 preparar site PT-BR e EN em clone separado | Prévia privada e testes mobile |
-| Codex | #4 testar limites e depois #6 integrar combate aprovado | PR e testes reproduzíveis |
+| Codex | #4 integrado; #6 experimentar padrão do duelo no mapa após dependências | PR e testes reproduzíveis |
 | André | #3 experimentar os três ritmos após #1 | Observações de leitura, decisões e espera |
-| Jarvis | Acompanhar dependências e facilitar #11 | Resumo com links e decisões pendentes |
+| Jarvis | Acompanhar dependências, facilitar #11, revisar e integrar PRs técnicas verificadas | Resumo com links, evidências de revisão/CI e decisões pendentes |
 
 As sugestões acima não iniciam sessões. Para enviar mensagens ou publicar em nome de André, confirme que há autorização para essa ação. Não exponha credenciais, relatórios privados nem informações pessoais. Ao trabalhar em issues públicas, identifique o autor e use somente dados do projeto.
 

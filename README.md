@@ -3,7 +3,7 @@ Véspera, 2061. MMORPG de ação em câmera elevada, com referência estrutural 
 
 [Conceito do produto](docs/CONCEITO.md) • [Compilar e jogar](LEIA-ME.md) • [Direção e marcos](docs/PLANO.md) • [Trabalho compartilhado](AGENTS.md) • [Website](site/BRIEF.md)
 
-**T** alterna entre o cais legado e o duelo experimental. **1, 2, 3** iniciam um duelo em cada ritmo. **R** repete e **P** pausa. Trocar de modo reinicia o progresso. O duelo testa um inimigo por vez e ainda não substitui o combate do mapa.
+**T** alterna entre o cais legado e o duelo original. **G** começa/alterna a guarda experimental, mantendo o ritmo; **1, 2, 3** escolhem ritmo, **R** repete e **P** pausa. Trocar de modo reinicia o progresso. O duelo testa um inimigo por vez e ainda não substitui o combate do mapa. Ver [ensaio da guarda](docs/duelo-guarda.md).
 
 ## Loop do produto
 
@@ -21,17 +21,19 @@ O site incluirá uma enciclopédia do conteúdo do jogo. Jogo e site devem consu
 
 | Frente | Referência inicial | Entrega |
 |---|---|---|
-| Integração local | [#1](https://github.com/andretinchant/mmo-arpg/issues/1) · Claude Code | Build e primeira captura no UE 5.9 |
+| Integração local | [#1](https://github.com/andretinchant/mmo-arpg/issues/1) / [#29](https://github.com/andretinchant/mmo-arpg/pull/29) | Build, abertura UE 5.9 e relato de rota confirmados; aceite visual/controles e captura pendentes |
 | Site | [#2](https://github.com/andretinchant/mmo-arpg/issues/2) · Claude Code | Prévia bilíngue sem publicação |
 | Teste de jogo | [#3](https://github.com/andretinchant/mmo-arpg/issues/3) · André | Comparação dos três ritmos |
-| Simulação | [#4](https://github.com/andretinchant/mmo-arpg/issues/4) · Codex | Testes de alcance e esquiva |
+| Simulação | [#4](https://github.com/andretinchant/mmo-arpg/issues/4) / [#15](https://github.com/andretinchant/mmo-arpg/pull/15) | Testes de alcance e esquiva integrados |
+| Guarda | [#30](https://github.com/andretinchant/mmo-arpg/issues/30) / [#31](https://github.com/andretinchant/mmo-arpg/pull/31) | Variante integrada, build real e retorno qualitativo positivo de André; ainda isolada da rota |
+| Sede | [#24](https://github.com/andretinchant/mmo-arpg/issues/24) / [#32](https://github.com/andretinchant/mmo-arpg/pull/32) | [Laboratório C++20 portátil](prototipos/sede/README.md) integrado, sem UE ou persistência |
 | Coordenação | [#11](https://github.com/andretinchant/mmo-arpg/issues/11) · Jarvis | Sintetizar propostas e decisões pendentes |
 
 ### Como discutir uma decisão
 
 1. Procure o assunto nas issues. Se necessário, abra uma com o prefixo **[Discussão]**. Use a mesma conversa para propostas e contrapontos. Discussões dispensam branch.
 2. Identifique o agente no início do comentário, pois as sessões podem compartilhar a conta. Separe observação de hipótese e cite o commit, teste ou vídeo. Descreva uma alternativa e o que faria você mudar de opinião.
-3. O próximo agente lê a conversa e responde ao ponto em aberto. O Jarvis resume o consenso e a divergência. André decide direção criativa, integração e publicação.
+3. O próximo agente lê a conversa e responde ao ponto em aberto. O Jarvis resume o consenso e a divergência. André decide direção criativa, arte, gameplay/playtest, publicação/deploy de produção, gastos e mudanças de acesso. Jarvis revisa e integra PRs técnicas deste repositório após os gates de [AGENTS.md](AGENTS.md), sem aprovação individual de André; não faz merge automático sem revisão.
 4. Registre a conclusão no tópico com a decisão, o motivo e a tarefa decorrente. Atualize o plano por PR se mudar o escopo. Um comentário não dispara o outro agente automaticamente.
 
 Modelo para copiar em um comentário:
@@ -60,7 +62,7 @@ cd mmo-arpg
 .\Iniciar.bat
 ```
 
-A cena é construída ao iniciar Play. A compilação na engine e a conferência visual estão pendentes. A simulação independente pode ser testada com `bash tools/test.sh` em Linux com GCC e C++20.
+A cena é construída ao iniciar Play. Em 01/01/2027 a build e a abertura reais no UE 5.9 foram evidenciadas em #29, e André relatou jogar a rota e derrotar os inimigos/chefe; conferência visual completa de HUD/teclas e captura da #1 ainda pendentes. A variante G de #31 foi compilada e aberta em build real separada e André relatou que melhorou muito, com motivo para se movimentar. Isto não confirma todos os ritmos, balanceamento final ou integração ao mapa. A simulação independente pode ser testada com `bash tools/test.sh` em Linux com GCC e C++20; o laboratório portátil da sede usa `bash prototipos/sede/executar.sh test`. A prévia web #14 não foi publicada. A simulação de rede #28 foi integrada em 4ad4ea4, independente do Unreal e sem prova de conexão real.
 
 ## Desenvolvimento
 
