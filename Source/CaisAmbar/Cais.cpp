@@ -9,6 +9,7 @@
 #include "Engine/DirectionalLight.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "GameFramework/PlayerController.h"
 #include "UObject/ConstructorHelpers.h"
 #include "InputCoreTypes.h"
@@ -33,6 +34,10 @@ ACaisPawn::ACaisPawn(){
  static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
  static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
  Shapes.Add(Cube.Object);Shapes.Add(Sphere.Object);Shapes.Add(Cylinder.Object);
+ // The UE5.9 cube mesh may use WorldGridMaterial, not the tintable basic material.
+ static ConstructorHelpers::FObjectFinder<UMaterialInterface> Tintable(
+  TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+ PaletteBase=Tintable.Object;
 }
 USceneComponent* ACaisPawn::Group(USceneComponent* Parent){
  auto* N=NewObject<USceneComponent>(this);
@@ -45,17 +50,39 @@ UStaticMeshComponent* ACaisPawn::Part(USceneComponent* Parent,int Kind,FVector P
  C->SetCanEverAffectNavigation(false);
  C->SetRelativeLocationAndRotation(Position,Rot);C->SetRelativeScale3D(Size/100.);
  FString Key(Hex);
- if(!Paint.Contains(Key)){
-  if(auto* Base=Shapes[0]->GetMaterial(0)){
-   auto* Mat=UMaterialInstanceDynamic::Create(Base,this);
-   Mat->SetVectorParameterValue(TEXT("Color"),Tint(Hex));Paint.Add(Key,Mat);
-  }
+ if(PaletteReady&&!Paint.Contains(Key)){
+  // Cache null on failure too, to report once per swatch instead of flooding the log.
+  Paint.Add(Key,TObjectPtr<UMaterialInterface>{});
+  if(auto* Mat=UMaterialInstanceDynamic::Create(PaletteBase.Get(),this)){
+   const FLinearColor Requested=Tint(Hex);
+   int32 ParameterIndex=INDEX_NONE;
+   const bool Set=Mat->InitializeVectorParameterAndGetIndex(TEXT("Color"),Requested,ParameterIndex);
+   const FLinearColor Actual=Mat->K2_GetVectorParameterValue(TEXT("Color"));
+   if(Set&&Actual.Equals(Requested)){
+    Paint[Key]=Mat;
+    UE_LOG(LogTemp,Display,TEXT("CaisPalette swatch #%s Color=%s"),*Key,*Actual.ToString());
+   }else{
+    UE_LOG(LogTemp,Error,TEXT("CaisPalette swatch #%s failed: requested=%s actual=%s"),
+     *Key,*Requested.ToString(),*Actual.ToString());
+   }
+  }else{UE_LOG(LogTemp,Error,TEXT("CaisPalette swatch #%s MID creation failed"),*Key);}
  }
- if(Paint.Contains(Key))C->SetMaterial(0,Paint[Key]);
+ if(const auto* Mat=Paint.Find(Key);Mat&&Mat->Get()){
+  C->SetMaterial(0,Mat->Get());
+  if(C->GetMaterial(0)==Mat->Get())++PaletteApplied;
+  else ++PaletteDefaulted;
+ }else ++PaletteDefaulted;
  C->RegisterComponent();return C;
 }
 void ACaisPawn::BeginPlay(){
  Super::BeginPlay();
+ if(PaletteBase){
+  TArray<FMaterialParameterInfo> Params;TArray<FGuid> Ids;
+  PaletteBase->GetAllVectorParameterInfo(Params,Ids);
+  PaletteReady=Params.ContainsByPredicate([](const FMaterialParameterInfo& P){return P.Name==FName(TEXT("Color"));});
+ }
+ if(PaletteReady){UE_LOG(LogTemp,Display,TEXT("CaisPalette parent=%s vector Color verified"),*PaletteBase->GetPathName());}
+ else{UE_LOG(LogTemp,Error,TEXT("CaisPalette tintable parent or vector Color missing; geometry will use default material"));}
  SetActorLocationAndRotation(FVector::ZeroVector,FRotator::ZeroRotator);
  auto* Sun=GetWorld()->SpawnActor<ADirectionalLight>();
  auto* Key=CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent());
@@ -66,6 +93,8 @@ void ACaisPawn::BeginPlay(){
  Rim->SetMobility(EComponentMobility::Movable);Rim->SetCastShadows(false);
  Rim->SetIntensity(2.8f);Rim->SetLightColor(FLinearColor(.42f,.78f,1.f));Fill->SetActorRotation(FRotator(-32,145,0));
  BuildPort();BuildCast();Refresh(0);
+ if(PaletteDefaulted==0){UE_LOG(LogTemp,Display,TEXT("CaisPalette applied=%d defaulted=%d swatches=%d"),PaletteApplied,PaletteDefaulted,Paint.Num());}
+ else{UE_LOG(LogTemp,Error,TEXT("CaisPalette applied=%d defaulted=%d swatches=%d; check material setup"),PaletteApplied,PaletteDefaulted,Paint.Num());}
 }
 void ACaisPawn::BuildPort(){
  using namespace Porto;
