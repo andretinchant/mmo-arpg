@@ -243,9 +243,9 @@ void ACaisPawn::Refresh(float Dt){
   Foes[I]->SetVisibility(E.hp>0&&Visible,true);
   Foes[I]->SetRelativeLocation(Loc(E.p,E.floor*6+.06+E.hit));
   auto Vect=G.p-E.p;
-  const bool Locked=I==0&&(G.lineWarning()||(G.guardCycle()&&G.lineImpact>0));
+  const bool Locked=I==0&&(G.lineWarning()||(G.guardEncounter()&&G.lineImpact>0));
   if(Locked)Vect=G.lockedFacing;
-  const double Tilt=I==0&&G.guardCycle()&&G.phase==Phase::Recover?-20.:E.hit*180;
+  const double Tilt=I==0&&G.guardEncounter()&&G.phase==Phase::Recover?-20.:E.hit*180;
   Foes[I]->SetRelativeRotation(FRotator(Tilt,FMath::RadiansToDegrees(std::atan2(Vect.x,Vect.y)),E.wind*23));
   Nets[I]->SetVisibility(E.hp>0&&Visible&&E.net>0,true);
   Warnings[I]->SetRelativeScale3D(FVector(G.tier?G.radius()/1.55:1.));
@@ -253,7 +253,7 @@ void ACaisPawn::Refresh(float Dt){
   Warnings[I]->SetRelativeLocation(Loc(E.aim,E.floor*6+.17));
  }
  const auto& Enemy=G.enemies[0];
- const bool TrialAlive=G.guardCycle()&&Enemy.hp>0&&G.hp>0&&!G.won;
+ const bool TrialAlive=G.guardEncounter()&&Enemy.hp>0&&G.hp>0&&!G.won;
  LineCue->SetVisibility(G.lineWarning()&&Enemy.hp>0&&G.hp>0&&!G.won,true);
  LineCue->SetRelativeLocation(Loc(G.lockedOrigin,G.floor*6+.20));
  LineCue->SetRelativeRotation(FRotator(0,FMath::RadiansToDegrees(std::atan2(G.lockedFacing.x,G.lockedFacing.y)),0));
@@ -274,10 +274,12 @@ void ACaisPawn::Tick(float DeltaSeconds){
  auto* PC=Cast<APlayerController>(GetController());if(!PC||!PC->IsLocalController())return;
  auto Down=[PC](FKey Key){return PC->IsInputKeyDown(Key);};
  auto Tap=[PC](FKey Key){return PC->WasInputKeyJustPressed(Key);};
- if(Tap(EKeys::T)||Tap(EKeys::G)||Tap(EKeys::One)||Tap(EKeys::Two)||Tap(EKeys::Three)||Tap(EKeys::R)){
+ if(Tap(EKeys::T)||Tap(EKeys::G)||(!G.tier&&Tap(EKeys::H))||Tap(EKeys::One)||Tap(EKeys::Two)||Tap(EKeys::Three)||Tap(EKeys::R)){
   const int Tier=Tap(EKeys::One)?1:Tap(EKeys::Two)?2:Tap(EKeys::Three)?3:G.tier;
   if(Tap(EKeys::T))G.start(G.tier?0:1);
   else if(Tap(EKeys::G))G.start(G.tier?G.tier:1,G.guardCycle()?Porto::Trial::Baseline:Porto::Trial::GuardCycle);
+  else if(!G.tier&&Tap(EKeys::H))G.startRoute(!G.routeTrial);
+  else if(!Tier&&Tap(EKeys::R))G.startRoute(G.routeTrial);
   else G.start(Tier,G.trial);
   Paused=false;ShowMap=false;Refresh(0);return;}
  if(Tap(EKeys::P))Paused=!Paused;
@@ -326,6 +328,7 @@ void ACaisHUD::DrawHUD(){
  Marker(east,0,TEXT("ELEVADOR LESTE"));
  Marker(coil,1,S.module?TEXT("SALTO"):TEXT("INDUTOR"));
  Marker(seal,2,TEXT("ECLUSA"));
+ if(S.routeTrial&&!S.tier&&S.enemies[0].hp>0)Marker(S.enemies[0].p,0,TEXT("POLVO DE TESTE"));
  DrawRect(Ink,20*K,18*K,353*K,86*K);
  Label(TEXT("VÉSPERA   /   CAIS DE ÂMBAR"),36*K,28*K,Amber,1.15f);
  Label(FString::Printf(TEXT("ENGENHEIRA     %d / 100      +%d m"),S.hp,S.floor*6),36*K,55*K,White);
@@ -336,18 +339,22 @@ void ACaisHUD::DrawHUD(){
  else Task=S.module?TEXT("Volte ao elevador oeste, no fronte."):TEXT("Atravesse o cais a leste. Suba pelo elevador.");
  if(S.tier){
   Task=S.opening>0?TEXT("Guarda aberta! Acerte o martelo."):S.enemies[0].wind>0?(S.sweep?TEXT("Varredura • recue e volte"):TEXT("Estocada • saia de lado")):TEXT("Atraia o golpe. Um erro abre a guarda.");
-  if(S.guardCycle()){
+ }
+ if(S.guardEncounter()){
    switch(S.phase){
     case Phase::Approach:Task=TEXT("Atraia o polvo. Prepare a esquiva.");break;
     case Phase::Guard:Task=TEXT("DEFESA • posicione-se; proteja a sua vida");break;
     case Phase::Tell:Task=TEXT("TENTÁCULO • saia da linha vermelha");break;
     case Phase::Recover:Task=TEXT("CANSADO • volte e contra-ataque");break;
    }
-  }
  }
  DrawRect(Ink,W-493*K,18*K,473*K,69*K);
- Label(S.tier?(S.guardCycle()?FString::Printf(TEXT("GUARDA %d    /    %.1f s    /    %d esquivas"),S.tier,S.timer,S.avoided):FString::Printf(TEXT("DUELO %d    /    %.1f s    /    %d esquivas"),S.tier,S.timer,S.avoided)):TEXT("INCURSÃO  01     /     ")+FString(S.floor==2?TEXT("ECLUSA"):S.floor?TEXT("PASSARELA"):TEXT("FRENTE")),W-475*K,28*K,Teal);
+ Label(S.tier?(S.guardCycle()?FString::Printf(TEXT("GUARDA %d    /    %.1f s    /    %d esquivas"),S.tier,S.timer,S.avoided):FString::Printf(TEXT("DUELO %d    /    %.1f s    /    %d esquivas"),S.tier,S.timer,S.avoided)):(S.routeTrial?FString(TEXT("ROTA EXPERIMENTAL / ")):FString(TEXT("INCURSÃO  01     /     ")))+FString(S.floor==2?TEXT("ECLUSA"):S.floor?TEXT("PASSARELA"):TEXT("FRENTE")),W-475*K,28*K,Teal);
  Label(Task,W-475*K,53*K,White);
+ if(S.routeTrial&&!S.tier&&S.timer>0){
+  DrawRect(Ink,W-493*K,91*K,473*K,25*K);
+  Label(FString::Printf(TEXT("ENCONTRO %.1f s / %d evitados / %d bloqueios"),S.timer,S.avoided,S.blocks),W-475*K,95*K,Dim,.86f);
+ }
  auto V=S.goal()-S.p;
  if(!S.tier&&V.len()>2.2&&S.travel<=0){
   float X=W/2+float(V.unit().x)*106*K,Y=H/2-float(V.unit().y)*88*K;
@@ -365,13 +372,13 @@ void ACaisHUD::DrawHUD(){
  case Action::Clear:Hint=TEXT("Guardião em combate");break;
  default:break;
  }
- if(S.tier){
+ if(S.tier||S.routeGuardActive()){
   auto& Enemy=S.enemies[0];
   if(Enemy.wind>0){
    DrawRect(Ink,W/2-150*K,120*K,300*K,9*K);
    DrawRect(Tint(Red),W/2-150*K,120*K,300*K*(1-Enemy.wind/S.signal()),9*K);
   }
-  if(S.guardCycle()&&S.phase==Phase::Guard){
+  if(S.guardEncounter()&&S.phase==Phase::Guard){
    DrawRect(Ink,W/2-150*K,120*K,300*K,9*K);
    DrawRect(Amber,W/2-150*K,120*K,300*K*(1-S.phaseTime/S.trialConfig.guard),9*K);
   }
@@ -384,7 +391,7 @@ void ACaisHUD::DrawHUD(){
  DrawRect(Ink,0,H-78*K,W,78*K);
  auto Cool=[](double T)->FString{return T>0?FString::Printf(TEXT(" %.1fs"),T):FString(TEXT(" OK"));};
  Label(FString(TEXT("WASD  Mover     J / Clique  Martelo     Espaço  Esquiva"))+Cool(S.rollCD)+TEXT("     Q  Rede do drone")+Cool(S.netCD)+(S.module?FString(TEXT("     F  Puxar rede"))+Cool(S.pullCD):FString(TEXT("     F  Bloqueado"))),W/2,H-65*K,White,1.f,true);
- Label(S.tier?TEXT("1 / 2 / 3 Ritmo    G Guarda / Original    T Cais    R Repetir    P Pausa"):TEXT("E Interagir    M Mapa    T Duelo    G Guarda experimental    P Pausa    R Reiniciar"),W/2,H-35*K,Dim,.97f,true);
+ Label(S.tier?TEXT("1 / 2 / 3 Ritmo    G Guarda / Original    T Cais    R Repetir    P Pausa"):TEXT("E Interagir   M Mapa   T Duelo   G Guarda   H Alternar rota (reinicia)   P Pausa   R Reiniciar"),W/2,H-35*K,Dim,.97f,true);
  if(Player->ShowMap){
   DrawRect(Ink,0,0,W,H);
   Label(TEXT("CAIS DE ÂMBAR    /    M para voltar"),W/2,H/2-245*K,Amber,1.5f,true);
