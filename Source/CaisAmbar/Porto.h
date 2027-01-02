@@ -48,29 +48,51 @@ inline bool inLine(P p,P origin,P facing,double length,double halfWidth){
  const double along=dot(v,facing), side=v.x*facing.y-v.y*facing.x;
  return along>=0&&along<=length&&std::abs(side)<=halfWidth;
 }
+// Único encontro contextual opt-in: primeiro polvo, no corredor inferior.
+// O perímetro é uma hipótese do ensaio, não uma nova barreira de navegação.
+inline constexpr P routeGuardOrigin{18,7};
+inline constexpr double routeGuardLeash=8.;
 struct Game {
  P p{6,5},dir{1,0},dashDir{};
  int floor=0,dest=0,hp=100,kills=0;
  double height=0,travel=0,duration=0,swing=0,dash=0,rollCD=0,netCD=0,pullCD=0,inv=0,hurt=0,wave=0,freeze=0;
  int tier=0,attempts=0,avoided=0,blocks=0;
  double timer=0,opening=0,shield=0;
- bool sweep=false;
+ bool sweep=false,routeTrial=false;
  Trial trial=Trial::Baseline;
  Phase phase=Phase::Approach;
  TrialConfig trialConfig{};
  P lockedOrigin{},lockedFacing{0,-1};
  double phaseTime=0,lineImpact=0;
  bool guardCycle()const{return tier&&trial==Trial::GuardCycle;}
- bool lineWarning()const{return tier&&(guardCycle()||(trial==Trial::Line&&!sweep))&&enemies[0].wind>0;}
+ bool routeGuardVisible()const{
+  return !tier&&routeTrial&&floor==0&&travel<=0&&hp>0&&!won&&enemies[0].hp>0;
+ }
+ static bool routeGuardInside(P where){return (where-routeGuardOrigin).len()<=routeGuardLeash;}
+ bool routeGuardActive()const{
+  if(!routeGuardVisible()||!routeGuardInside(p))return false;
+  // Não comprometer outro golpe direcional quando um encontro legado está próximo/atacando.
+  for(size_t i=1;i<enemies.size();++i){
+   const auto& e=enemies[i];
+   if(e.floor==floor&&e.hp>0&&(e.wind>0||(p-e.p).len()<3.2))return false;
+  }
+  return true;
+ }
+ // A concha deve ficar visível também quando a arbitragem pausa o alvo.
+ bool routeGuardProtected()const{
+  return routeGuardVisible()&&(!routeGuardActive()||phase!=Phase::Recover||opening<=0);
+ }
+ bool guardEncounter()const{return guardCycle()||routeGuardActive();}
+ bool lineWarning()const{return (guardEncounter()||(tier&&trial==Trial::Line&&!sweep))&&enemies[0].wind>0;}
  bool lineThreat(P where)const{return inLine(where,lockedOrigin,lockedFacing,trialConfig.lineLength,trialConfig.lineHalfWidth);}
  bool danger(P where)const{return lineWarning()?lineThreat(where):(where-enemies[0].aim).len()<=radius();}
- double recoveryDuration()const{return tier==1?1.65:tier==2?1.32:1.12;}
+ double recoveryDuration()const{return tier==1?1.65:(tier==2||routeTrial)?1.32:1.12;}
  void lockLine(Guard& e){
   lockedOrigin=e.p;
   const P v=p-e.p;
   if(v.len()>.001)lockedFacing=v.unit();
  }
- double signal()const{return (tier==1?1.45:tier==2?1.05:.78)+(sweep?.15:0.);}
+ double signal()const{return (tier==1?1.45:(tier==2||routeTrial)?1.05:.78)+(sweep?.15:0.);}
  double radius()const{return sweep?3.4:1.65;}
  void start(int level,Trial mode=Trial::Baseline){
   *this=Game{};
@@ -81,6 +103,7 @@ struct Game {
   for(auto& e:enemies)e.hp=0;
   enemies[0]=Guard{{8,21},2,80,80};
  }
+ void startRoute(bool experiment){start(0);routeTrial=experiment;}
  bool module=false,won=false,drop=false;
  std::array<Guard,7> enemies{{
   {{18,7},0,60,60},{{36,6},0,80,80},{{44,9},0,60,60},
@@ -180,11 +203,16 @@ struct Game {
     ++blocks;shield=.22;
    }
   }
+  advanceGuardCycle(e,dt,25,.25,.42,.9,3.4);
+ }
+ // Compartilha somente a máquina de estados de G; dano/velocidade/impacto seguem o contexto.
+ void advanceGuardCycle(Guard& e,double dt,int damage,double hitHurt,double immunity,double push,double speed){
+  const P v=p-e.p;
   switch(phase){
    case Phase::Approach:
     if(e.cool>0)break;
     if(v.len()<2.48){phase=Phase::Guard;phaseTime=trialConfig.guard;}
-    else if(e.net==0)move(e.p,v.unit()*(dt*3.4),floor);
+    else if(e.net==0)move(e.p,v.unit()*(dt*speed),floor);
     break;
    case Phase::Guard:
     phaseTime=std::max(0.,phaseTime-dt);
@@ -196,10 +224,9 @@ struct Game {
     e.wind=std::max(0.,e.wind-dt);
     if(e.wind==0){
      if(inv<=0&&lineThreat(p)){
-      hp=std::max(0,hp-25);hurt=.25;inv=.42;move(p,v.unit()*.9,floor);
+      hp=std::max(0,hp-damage);hurt=hitHurt;inv=immunity;move(p,v.unit()*push,floor);
      }else ++avoided;
      lineImpact=.14; // pulso visual, não prolonga a janela de dano.
-     // O cansaço tem a mesma janela, mesmo se acertar. Quatro impactos de 25 matam.
      phase=Phase::Recover;opening=recoveryDuration();
     }
     break;
@@ -208,6 +235,24 @@ struct Game {
     break;
   }
  }
+ bool routeGuardOwns(const Guard& e)const{return !tier&&routeTrial&& &e==&enemies[0];}
+ void clearRouteGuard(){
+  if(!routeTrial||tier)return;
+  auto& e=enemies[0];
+  e.wind=0;e.cool=.65;
+  phase=Phase::Approach;opening=shield=lineImpact=phaseTime=0;
+  lockedOrigin={};lockedFacing={0,-1};
+ }
+ bool routeGuardExposed(){
+  if(!routeGuardActive())return false;
+  if(phase==Phase::Recover&&opening>0)return true;
+  ++blocks;shield=.22;return false;
+ }
+ void routeGuardResponse(Guard& e,int damage,P push){
+  strike(e,damage,push);
+  opening=shield=phaseTime=0;phase=Phase::Approach;e.cool=trialConfig.afterHit;
+  if(e.hp<=0)clearRouteGuard();
+ }
  void tick(double dt,Input in){
   if(hp<=0||won)return;
   if(freeze>0){freeze-=dt;return;}
@@ -215,6 +260,7 @@ struct Game {
   for(double* v:{&swing,&dash,&rollCD,&netCD,&pullCD,&inv,&hurt,&wave})decay(*v);
   if(tier){if(guardCycle())guardedDuel(dt,in);else duel(dt,in);return;}
   if(travel>0){
+   if(routeTrial)clearRouteGuard();
    decay(travel);
    double a=1-travel/duration;
    height=6*(floor+(dest-floor)*(drop?a*a:a*a*(3-2*a)));
@@ -235,20 +281,31 @@ struct Game {
     else p=nearPoint(east)?east:west;
     dest=(drop||floor)?0:(nearPoint(east)?1:2);
     travel=duration=drop?.48:(1+.35*std::abs(dest-floor));
-    dash=0;return;
+    dash=0;if(routeTrial)clearRouteGuard();return;
    }
   }
   if(in.move.len()>.05)dir=in.move.unit();
   if(in.roll&&rollCD==0){dash=.19;rollCD=1.1;inv=.32;dashDir=dir;}
   move(p,dash>0?dashDir*(dt*16):in.move.unit()*(dt*5.7),floor);
+  if(routeTrial){
+   for(double* t:{&opening,&shield,&lineImpact})decay(*t);
+   if(!routeGuardActive())clearRouteGuard();
+   else timer+=dt;
+  }
   Guard* closest=nullptr;double best=9;
   for(auto& g:enemies)if(g.floor==floor&&g.hp>0&&(g.p-p).len()<best){closest=&g;best=(g.p-p).len();}
   if(in.net&&netCD==0&&closest){closest->net=3;netCD=4;dir=(closest->p-p).unit();}
   if(in.pull&&module&&pullCD==0){
    wave=.4;pullCD=3;
    for(auto& g:enemies)if(g.floor==floor&&g.hp>0&&g.net>0&&(g.p-p).len()<9){
-    P v=(p-g.p).unit();move(g.p,v*std::max(0.,(p-g.p).len()-1.4),floor);
-    strike(g,55,{});g.net=0;
+    // A rede permanece útil. O puxão não quebra a concha nem desloca a mira comprometida;
+    // se exposto, mantém o dano/movimento legados e consome a oportunidade uma vez.
+    const bool own=routeGuardOwns(g);
+    if(!own||routeGuardExposed()){
+     P v=(p-g.p).unit();move(g.p,v*std::max(0.,(p-g.p).len()-1.4),floor);
+     if(own)routeGuardResponse(g,55,{});else strike(g,55,{});
+    }
+    g.net=0;
    }
   }
   if(in.attack&&swing==0&&dash==0){
@@ -257,13 +314,21 @@ struct Game {
    for(auto& g:enemies)if(g.floor==floor&&g.hp>0){
     P d=g.p-p;
     if(d.len()<(g.boss()?3.3:2.7)&&d.x*dir.x+d.y*dir.y>-.2){
-     strike(g,25,d.unit()*.55);freeze=.045;
+     if(routeGuardOwns(g)){
+      if(routeGuardExposed()){routeGuardResponse(g,25,d.unit()*.55);freeze=.045;}
+     }else{strike(g,25,d.unit()*.55);freeze=.045;}
     }
    }
   }
   for(auto& g:enemies){
    if(g.hp<=0)continue;
    decay(g.hit);decay(g.cool);decay(g.stun);decay(g.net);
+   if(routeGuardOwns(g)){
+    if(!routeGuardActive()){clearRouteGuard();continue;}
+    if(g.stun==0)advanceGuardCycle(g,dt,12,.27,.65,.8,2.35);
+    if(hp<=0)clearRouteGuard();
+    continue;
+   }
    if(g.floor!=floor){g.wind=0;continue;}
    if(g.stun>0)continue;
    P v=p-g.p;
@@ -278,9 +343,14 @@ struct Game {
    }else if(v.len()<(g.boss()?3.:1.9)&&g.cool==0){
     g.wind=g.boss()?.86:.65;g.aim=p;
    }else if(v.len()>1.45&&v.len()<(g.boss()?17.:8.)&&g.net==0){
+    // Só no recorte opt-in, o vizinho ainda não engajado espera a vez de aproximar.
+    // Um ataque legado já comprometido ou a curta distância tem prioridade.
+    if(routeGuardActive())continue;
     move(g.p,v.unit()*(dt*(g.boss()?3.1:2.35)),floor);
    }
   }
+  // Outro ataque pode iniciar ou o jogador pode sair do perímetro no impacto.
+  if(routeTrial&&!routeGuardActive())clearRouteGuard();
  }
 };
 }
