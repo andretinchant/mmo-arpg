@@ -1,0 +1,22 @@
+{
+  "id": "eclusa",
+  "tipo": "lugar",
+  "divulgacao": "previa",
+  "nome": {
+    "pt": "Eclusa",
+    "en": "Lock"
+  },
+  "texto": {
+    "pt": "O ponto mais alto. Derrote o guardião e feche a eclusa para encerrar a incursão.",
+    "en": "The highest point. Defeat the guardian and close the lock to end the incursion."
+  },
+  "numeros": {
+    "altura": 12,
+    "inimigos": 1
+  },
+  "ver": [
+    "guardiao-da-eclusa",
+    "elevador-oeste",
+    "cais-de-ambar"
+  ]
+}

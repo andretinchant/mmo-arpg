@@ -10,7 +10,7 @@ let falhas = 0;
 const confere = (nome, ok, detalhe = "") => { if (!ok) falhas++; console.log(`${ok ? "ok   " : "FALHA"} ${nome}${ok ? "" : "  " + detalhe}`); };
 
 const caixa = vm.createContext({ window: {}, URL });
-for (const f of ["js/textos/pt-BR.js", "js/textos/en.js", "js/config.js", "js/steam.js"]) vm.runInContext(ler(f), caixa);
+for (const f of ["js/textos/pt-BR.js", "js/textos/en.js", "js/textos/fichas.js", "js/config.js", "js/steam.js"]) vm.runInContext(ler(f), caixa);
 const { CAIS_TEXTOS: textos, CAIS_CONFIG: config } = caixa.window;
 const steam = vm.runInContext("enderecoSteam", caixa);
 const pt = textos["pt-BR"], en = textos.en;
@@ -21,8 +21,8 @@ confere("PT e EN têm as mesmas chaves", !falta.length, falta.join(", "));
 const vazias = Object.entries({ ...pt }).concat(Object.entries(en)).filter(([, v]) => !v.trim()).map(([k]) => k);
 confere("nenhum texto vazio", !vazias.length, vazias.join(", "));
 
-const paginas = ["index.html", "press/index.html"];
-const usadas = new Set(["steam"]);
+const paginas = ["index.html", "press/index.html", "banco/index.html"];
+const usadas = new Set(["steam", "banco.contagem.uma"]); // entram na página por JS
 const soltar = (s) => s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&quot;/g, '"');
 for (const p of paginas) {
   const html = ler(p);
@@ -58,6 +58,7 @@ for (const p of paginas) {
 const sobras = Object.keys(pt).filter((k) => !usadas.has(k));
 confere("nenhum texto sobrando", !sobras.length, sobras.join(", "));
 const css = ler("estilo.css");
+confere("o site não cita fichas que não existem na página", [...ler("banco/index.html").matchAll(/href="#([a-z0-9-]+)"/g)].every((m) => ler("banco/index.html").includes(`class="ficha" id="${m[1]}"`) || m[1] === "conteudo"));
 const fontes = [...css.matchAll(/url\(([^)]+)\)/g)].map((m) => m[1]).filter((f) => !existsSync(join(site, f)));
 confere("fontes locais existem", !fontes.length, fontes.join(", "));
 
@@ -69,7 +70,7 @@ for (const ruim of ["", "#", "https://store.steampowered.com/", "https://store.s
   confere(`Steam recusa ${JSON.stringify(ruim)}`, steam(ruim) === null);
 confere("Steam aceita página de app e marca a origem", steam("https://store.steampowered.com/app/10/Nome/?l=x") ===
   "https://store.steampowered.com/app/10/Nome/?utm_source=website&utm_medium=referral&utm_campaign=demo");
-const tudo = [...paginas, "js/textos/pt-BR.js", "js/textos/en.js", "js/site.js"].map(ler).join("\n");
+const tudo = [...paginas, "js/textos/pt-BR.js", "js/textos/en.js", "js/textos/fichas.js", "js/site.js", "banco/banco.js"].map(ler).join("\n");
 confere("nenhum AppID escrito nas páginas", !/store\.steampowered\.com|appid/i.test(tudo));
 
 // Peso

@@ -1,0 +1,24 @@
+{
+  "id": "ataque-de-queda",
+  "tipo": "habilidade",
+  "divulgacao": "previa",
+  "nome": {
+    "pt": "Ataque de queda",
+    "en": "Drop attack"
+  },
+  "texto": {
+    "pt": "Salte da passarela, no ponto do indutor, e caia sobre o cais. A queda atinge quem estiver embaixo e serve de atalho.",
+    "en": "Jump from the walkway, at the inductor’s spot, and land on the docks. The fall hits whoever is below and works as a shortcut."
+  },
+  "numeros": {
+    "dano": 90,
+    "area": 5,
+    "distancia": 6
+  },
+  "ver": [
+    "indutor",
+    "passarela",
+    "cais",
+    "engenheira"
+  ]
+}
