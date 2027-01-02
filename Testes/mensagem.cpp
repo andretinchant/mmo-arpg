@@ -104,7 +104,7 @@ void recusas(){
 // Dois personagens que entraram o mesmo número de vezes não aceitam o retrato um do outro.
 void sessaoUnica(){
  Servidor s;const uint32_t luta=s.cria(1,{1,2});
- const Conexao a=s.entra(1),b=s.entra(2);assert(a.sessao&&b.sessao&&a.sessao!=b.sessao);
+ const Conexao a=s.entra(1).value(),b=s.entra(2).value();assert(a.sessao&&b.sessao&&a.sessao!=b.sessao);
  const Bytes deA=escreve(*s.retrato(a)),deB=escreve(*s.retrato(b));
  Cliente k(luta,0,b.sessao);
  k.recebe(*leRetrato(deA));assert(k.comanda({}).comandos.empty());
@@ -112,8 +112,31 @@ void sessaoUnica(){
  // O número de um também não abre a vaga do outro.
  assert(!s.atual({1,b.sessao})&&!s.atual({2,a.sessao}));
  std::vector<uint32_t> vistos{a.sessao,b.sessao};
- for(int i=0;i<60;i++){const uint32_t n=s.entra(uint32_t(1+i%5)).sessao;for(uint32_t v:vistos)assert(v!=n);vistos.push_back(n);}
+ for(int i=0;i<60;i++){const uint32_t n=s.entra(uint32_t(1+i%5)).value().sessao;for(uint32_t v:vistos)assert(v!=n);vistos.push_back(n);}
  std::puts("Sessao unica: o retrato de outro personagem e ignorado");
+}
+
+// No fim dos números, a entrada é recusada sem tocar em nada, e nenhum número volta a ser usado.
+void limite(){
+ Servidor s(UINT32_MAX-2);const uint32_t luta=s.cria(1,{1,2});
+ const Conexao a=s.entra(1).value(),b=s.entra(2).value();assert(a.sessao==UINT32_MAX-1&&b.sessao==UINT32_MAX);
+ // Um outro servidor recebe o mesmo, sem as tentativas recusadas: os dois têm que andar iguais.
+ Servidor par(UINT32_MAX-2);par.cria(1,{1,2});par.entra(1);par.entra(2);
+ const auto anda=[&](uint32_t seq){Pacote p;p.instancia=luta;for(uint32_t i=0;i<8;i++){Comando c;c.seq=seq+i;c.mover={1,0};p.comandos.push_back(c);}return p;};
+ for(Servidor* x:{&s,&par})assert(x->recebe(a,anda(1))&&x->recebe(b,anda(1)));
+ const P antes=s.instancia(luta)->estado().herois[0].p;
+ // Com comandos na fila: quem já está, quem nunca entrou e quem está em luta.
+ for(int i=0;i<5;i++)for(uint32_t c:{1u,2u,3u,0u})assert(!s.entra(c));
+ assert(s.atual(a)&&s.atual(b)&&!s.atual({1,0})&&!s.atual({1,1})&&!s.atual({2,0})&&igual(*s.retrato(a),*par.retrato(a)));
+ for(int t=0;t<20;t++){s.avanca();par.avanca();for(Conexao c:{a,b})assert(igual(*s.retrato(c),*par.retrato(c)));}
+ assert(s.retrato(a)->confirmado==8&&s.instancia(luta)->estado().herois[0].p.x>antes.x); // a fila de antes foi cumprida
+ assert(s.recebe(a,anda(9))&&s.retrato(a)->sessao==a.sessao);
+ // O número da luta segue a mesma regra, e a recusa não prende ninguém.
+ Servidor l(0,UINT32_MAX-1);assert(l.cria(1,{1})==UINT32_MAX);
+ for(int i=0;i<3;i++)assert(l.cria(1,{2})==0);
+ const Conexao dois=l.entra(2).value();assert(!l.retrato(dois)&&l.instancia(UINT32_MAX)&&!l.instancia(0)&&!l.instancia(1)&&l.retrato(l.entra(1).value())->instancia==UINT32_MAX);
+ l.encerra(UINT32_MAX);assert(l.cria(1,{1})==0); // encerrar não devolve o número
+ std::puts("Limite: sem numero novo, a entrada e a luta sao recusadas e nada muda");
 }
 
 // A mesma luta, com perda, atraso e reenvio, termina igual com objetos em memória e com bytes.
@@ -123,7 +146,7 @@ Fim luta(bool bytes,int jogadores){
  const uint32_t id=s.cria(1,quem);Sorte sorte{uint32_t(70+jogadores)};Fim f;
  struct Ponta {Conexao c;Cliente k;std::deque<std::pair<uint32_t,Pacote>> sobe;std::deque<std::pair<uint32_t,Retrato>> desce;};
  std::deque<Ponta> pontas;
- for(uint32_t q:quem){const Conexao c=s.entra(q);pontas.push_back({c,Cliente(id,2,c.sessao),{},{}});}
+ for(uint32_t q:quem){const Conexao c=s.entra(q).value();pontas.push_back({c,Cliente(id,2,c.sessao),{},{}});}
  uint32_t t=0;
  for(;t<3600&&!s.instancia(id)->estado().encerrada();t++){
   for(Ponta& p:pontas){
@@ -164,4 +187,4 @@ void mesmaLuta(){
  }
 }
 }
-int main(){idaEVolta();recusas();sessaoUnica();mesmaLuta();}
+int main(){idaEVolta();recusas();sessaoUnica();limite();mesmaLuta();}

@@ -1,6 +1,7 @@
 #pragma once
 #include "Arena.h"
 #include <cmath>
+#include <cstdint>
 #include <deque>
 #include <map>
 #include <optional>
@@ -135,12 +136,15 @@ struct Conexao {
 // Cria e guarda instâncias. Um personagem participa de no máximo uma por vez.
 class Servidor {
 public:
+ // Quantos números já foram gastos. Zero em uso normal; existe para testar o limite sem bilhões de entradas.
+ explicit Servidor(uint32_t sessoesGastas=0,uint32_t lutasGastas=0):ultima(lutasGastas),ultimaSessao(sessoesGastas){}
  uint32_t cria(int ritmo,const std::vector<uint32_t>& personagens,bool folga=true){
   if(personagens.empty()||personagens.size()>size_t(MaxJogadores)||ritmo<1||ritmo>3)return 0;
   for(size_t i=0;i<personagens.size();i++){
    if(onde.count(personagens[i]))return 0;
    for(size_t j=0;j<i;j++)if(personagens[j]==personagens[i])return 0;
   }
+  if(ultima==Esgotado)return 0; // recusa em vez de reutilizar um número
   const uint32_t id=++ultima;
   instancias.emplace(id,Instancia(id,ritmo,personagens,folga));
   for(uint32_t c:personagens)onde[c]=id;
@@ -153,10 +157,13 @@ public:
  }
  // Chamar quando uma conexão nova do personagem foi validada. A anterior deixa de valer na hora, para tudo.
  // O número separa o velho do novo e nunca se repete neste servidor, nem entre personagens. Não é segredo e não prova quem é o jogador.
- Conexao entra(uint32_t personagem){
+ // Sem número novo para dar, recusa e não muda nada: quem está conectado continua, e ninguém mais entra até o
+ // processo da autoridade recomeçar.
+ std::optional<Conexao> entra(uint32_t personagem){
+  if(ultimaSessao==Esgotado)return std::nullopt;
   const auto o=onde.find(personagem);
   if(o!=onde.end())instancias.at(o->second).volta(personagem);
-  return {personagem,sessoes[personagem]=++ultimaSessao};
+  return Conexao{personagem,sessoes[personagem]=++ultimaSessao};
  }
  bool atual(Conexao c)const{const auto s=sessoes.find(c.personagem);return c.sessao==(s==sessoes.end()?0:s->second);}
  // O retrato sai da luta em que o personagem está: quem pede não escolhe a instância.
@@ -192,7 +199,8 @@ public:
  }
  const Instancia* instancia(uint32_t id)const{const auto i=instancias.find(id);return i==instancias.end()?nullptr:&i->second;}
 private:
- uint32_t ultima=0,ultimaSessao=0;
+ static constexpr uint32_t Esgotado=UINT32_MAX;
+ uint32_t ultima,ultimaSessao;
  std::map<uint32_t,Instancia> instancias;
  std::map<uint32_t,uint32_t> onde,sessoes;
  std::map<uint32_t,std::map<uint32_t,Desfecho>> desfechos;

@@ -6,7 +6,7 @@
 O cliente da #26 recomeçava a contar os comandos do 1, e a autoridade ignora números já vistos. Quem fechava o jogo depois de 5 s de luta e voltava na hora ficava mais 5 s sem andar.
 
 ## Como quem integra usa
-1. Validou a conexão nova do personagem: chame `Servidor::entra(personagem)` e guarde a `Conexao` devolvida **do lado da autoridade**, junto da conexão de rede. A anterior deixa de valer na hora, e o que ela tinha na fila é descartado.
+1. Validou a conexão nova do personagem: chame `Servidor::entra(personagem)` e guarde a `Conexao` devolvida **do lado da autoridade**, junto da conexão de rede. A anterior deixa de valer na hora, e o que ela tinha na fila é descartado. Se não vier `Conexao`, recuse a entrada: os números de sessão acabaram (são 32 bits), nada mudou para quem já está, e só reiniciar a autoridade libera novas entradas.
 2. Passe essa `Conexao` em toda chamada: `recebe`, `retrato`, `pendentes` e `confirma`. O pacote do cliente não declara sessão nem personagem, e nada que venha dele deve preencher esses campos.
 3. Peça `retrato` **depois** de `entra`. Se houver retrato, o personagem está em uma luta, e o retrato diz qual. O jogador não escolhe a luta.
 4. Crie `Cliente(instancia, tela, sessao)` e entregue o retrato. Até recebê-lo, o cliente não envia comandos. Ele descarta retratos feitos para outra sessão.
@@ -18,7 +18,7 @@ O número da sessão separa a conexão velha da nova e não se repete no mesmo s
 `Source/CaisAmbar/Mensagem.h` escreve e lê `Pacote` e `Retrato` (issue #57). Mande `escreve(...)` e, na chegada, use só o que `lePacote` ou `leRetrato` devolver.
 
 - A mensagem vale inteira ou é recusada: cortada, com sobra, de outra versão ou tipo, com quantidade acima do limite, com bit desconhecido ou com número não finito.
-- Ler não é autorizar. Um pacote bem formado ainda passa por `Servidor::recebe`, com a `Conexao` guardada pela autoridade. Nenhuma mensagem do cliente tem campo de personagem ou sessão.
+- Ler não é autorizar nem provar. A leitura confere só a forma: não diz quem mandou, nem se os valores de um retrato fazem sentido juntos. Quem garante a origem é a conexão validada do adaptador (#27). Um pacote bem formado ainda passa por `Servidor::recebe`, com a `Conexao` guardada pela autoridade. Nenhuma mensagem do cliente tem campo de personagem ou sessão.
 - Os números vão sem perda, para a previsão do cliente bater com a autoridade. Compactar fica para depois, se a medição real pedir.
 - Mudou um campo, mude `Versao`.
 
@@ -42,6 +42,6 @@ Em dupla, com o parceiro perto do inimigo e jogando bem, a luta foi vencida e qu
 A tolerância de 60 s do ensaio não ajuda quem joga sozinho: a luta acaba antes. Opções para avaliar na #27, sem escolha feita aqui: deixar como está; proteger por alguns segundos quem caiu, o que abre a fraude de desligar a internet para escapar de um golpe; ou pausar só a luta solo, com limite de vezes.
 
 ## Limites conhecidos
-- Desfechos e sessões ficam só na memória. Se o processo da autoridade cair, perdem-se.
+- Desfechos e sessões ficam só na memória. Se o processo da autoridade cair, perdem-se, e os números recomeçam. O adaptador precisa derrubar toda conexão do processo anterior.
 - Não há prazo de expiração (N08), convite, saída voluntária nem retorno ao mapa público.
 - `Desfecho` diz se a luta foi vencida. Quem tem direito a prêmio, e qual, não está decidido.
