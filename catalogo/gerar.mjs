@@ -1,17 +1,23 @@
 // Lê catalogo/fichas e escreve a página do site, os textos dela e o cabeçalho do jogo.
 //   node catalogo/gerar.mjs              escreve
 //   node catalogo/gerar.mjs --conferir   só confere se os arquivos gerados estão em dia
-//   node catalogo/gerar.mjs --publico    o site leva apenas fichas "publica", sem as de prévia
-// Sem dependências. FICHAS e SAIDA trocam as pastas, para os testes.
+//   SAIDA=pasta node catalogo/gerar.mjs --publico    só as fichas "publica", sempre fora do repositório
+// Sem dependências. SAIDA troca a pasta de destino, e FICHAS a de origem, para os testes.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const saida = resolve(process.env.SAIDA || join(aqui, ".."));
 const pasta = resolve(process.env.FICHAS || join(aqui, "fichas"));
 const conferir = process.argv.includes("--conferir"), publico = process.argv.includes("--publico");
+if (publico) {
+  // A versão do repositório é a de prévia. Gerar a pública por cima trocaria o que os testes conferem.
+  const raiz = realpathSync(join(aqui, "..")), real = (p) => existsSync(p) ? realpathSync(p) : join(real(dirname(p)), basename(p));
+  const destino = process.env.SAIDA && real(saida);
+  if (!destino || destino === raiz || destino.startsWith(raiz + sep)) { console.error("--publico precisa de SAIDA com uma pasta fora do repositório"); process.exit(1); }
+}
 const json = (f) => JSON.parse(readFileSync(f, "utf8"));
 
 const rotulos = json(join(aqui, "rotulos.json"));
@@ -87,21 +93,20 @@ Object.assign(window.CAIS_TEXTOS["en"], ${JSON.stringify(textos.en, null, 2)});
 const c = (s) => JSON.stringify(s); // as regras de escape usadas aqui valem para C++
 const linhasFichas = noSite.map((f) => ` {${[f.id, f.tipo, f.nome.pt, f.nome.en, f.texto.pt, f.texto.en].map(c).join(",")}},`);
 const linhasNumeros = noSite.flatMap((f) => Object.entries(f.numeros).map(([k, v]) => { const [a, b] = [v].flat(); return ` {${c(f.id)},${c(k)},${a},${b ?? a}},`; }));
+// std::array aceita zero itens, o que acontece com --publico enquanto nada foi liberado.
+const lista = (tipo, nome, linhas) => `inline constexpr std::array<${tipo},${linhas.length}> ${nome}${linhas.length ? `{{\n${linhas.join("\n")}\n}}` : "{}"};`;
 const cabecalho = `#pragma once
 // ${aviso}
 // As mesmas fichas do banco de dados do site, com a mesma versão. Testes/catalogo.cpp mede cada número nas regras de Porto.h.
+#include <array>
 #include <string_view>
 
 namespace Catalogo {
 struct Ficha {std::string_view id,tipo,nomePt,nomeEn,textoPt,textoEn;};
 struct Numero {std::string_view ficha,chave;double menor,maior;}; // menor e maior só diferem quando a ficha traz um intervalo
 inline constexpr std::string_view Versao=${c(versao)};
-inline constexpr Ficha Fichas[]={
-${linhasFichas.join("\n")}
-};
-inline constexpr Numero Numeros[]={
-${linhasNumeros.join("\n")}
-};
+${lista("Ficha", "Fichas", linhasFichas)}
+${lista("Numero", "Numeros", linhasNumeros)}
 constexpr const Ficha* ficha(std::string_view id){
  for(const auto& f:Fichas)if(f.id==id)return &f;
  return nullptr;

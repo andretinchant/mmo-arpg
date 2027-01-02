@@ -102,7 +102,8 @@ void criatura(const char* ficha,int quem,P jogador,P lado){
  if((h.enemies[size_t(quem)].wind==0)!=(quem==Comum)){++falhas;std::printf("%s.json: o texto sobre interromper o golpe não bate com o jogo\n",ficha);}
 }
 void criaturas(){
- const Game g;int menor=1000,maior=0,andar[3]{};
+ const Game g;if(g.routeTrial){++falhas;std::puts("as fichas descrevem o percurso padrão, mas o encontro H está ligado por padrão");}
+ int menor=1000,maior=0,andar[3]{};
  for(const auto& e:g.enemies){++andar[e.floor];if(!e.boss()){menor=std::min(menor,e.hp);maior=std::max(maior,e.hp);}}
  confere("guerreiro-polvo","vida",menor,maior,0);confere("guardiao-da-eclusa","vida",g.enemies[Chefe].hp);
  confere("cais","inimigos",andar[0]);confere("passarela","inimigos",andar[1]);confere("eclusa","inimigos",andar[2]);

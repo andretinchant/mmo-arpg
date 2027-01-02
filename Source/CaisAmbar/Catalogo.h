@@ -1,13 +1,14 @@
 #pragma once
 // Gerado por catalogo/gerar.mjs. Não edite: mude a ficha em catalogo/fichas e gere de novo.
 // As mesmas fichas do banco de dados do site, com a mesma versão. Testes/catalogo.cpp mede cada número nas regras de Porto.h.
+#include <array>
 #include <string_view>
 
 namespace Catalogo {
 struct Ficha {std::string_view id,tipo,nomePt,nomeEn,textoPt,textoEn;};
 struct Numero {std::string_view ficha,chave;double menor,maior;}; // menor e maior só diferem quando a ficha traz um intervalo
 inline constexpr std::string_view Versao="1.040917bb";
-inline constexpr Ficha Fichas[]={
+inline constexpr std::array<Ficha,15> Fichas{{
  {"cais-de-ambar","incursao","Cais de Âmbar","Amber Docks","Um cais de três alturas, em Véspera. Recupere o indutor na passarela, volte ao fronte e feche a eclusa no ponto mais alto.","A dock on three levels, in Véspera. Recover the inductor on the walkway, return to the front line and close the lock at the highest point."},
  {"engenheira","profissao","Engenheira","Engineer","Luta de perto com um martelo e leva um drone que lança redes. Depois de achar o indutor, puxa quem estiver preso.","Fights up close with a hammer and brings a drone that throws nets. Once she finds the inductor, she pulls in anything caught."},
  {"ataque-de-queda","habilidade","Ataque de queda","Drop attack","Salte da passarela, no ponto do indutor, e caia sobre o cais. A queda atinge quem estiver embaixo e serve de atalho.","Jump from the walkway, at the inductor’s spot, and land on the docks. The fall hits whoever is below and works as a shortcut."},
@@ -23,8 +24,8 @@ inline constexpr Ficha Fichas[]={
  {"elevador-leste","lugar","Elevador leste","East lift","Liga o cais à passarela. Funciona desde o começo, nos dois sentidos.","Connects the docks to the walkway. It works from the start, both ways."},
  {"elevador-oeste","lugar","Elevador oeste","West lift","Liga o cais à eclusa. Fica sem energia até você pegar o indutor.","Connects the docks to the lock. It has no power until you pick up the inductor."},
  {"passarela","lugar","Passarela","Walkway","Passa por cima do cais. É aqui que está o indutor.","Runs above the docks. The inductor is here."},
-};
-inline constexpr Numero Numeros[]={
+}};
+inline constexpr std::array<Numero,40> Numeros{{
  {"cais-de-ambar","inimigos",7,7},
  {"engenheira","vida",100,100},
  {"engenheira","velocidade",5.7,5.7},
@@ -65,7 +66,7 @@ inline constexpr Numero Numeros[]={
  {"elevador-oeste","viagem",1.7,1.7},
  {"passarela","altura",6,6},
  {"passarela","inimigos",2,2},
-};
+}};
 constexpr const Ficha* ficha(std::string_view id){
  for(const auto& f:Fichas)if(f.id==id)return &f;
  return nullptr;

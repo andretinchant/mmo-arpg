@@ -1,6 +1,6 @@
 // O que o gerador aceita e o que ele deixa sair. Uso, na raiz do repositório: node catalogo/testes.mjs
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,6 +42,31 @@ const vazou = gera(({ cria, edita }) => { cria(nova({ divulgacao: "interna" }));
 confere("ficha visível não pode apontar para uma interna", !vazou.ok && /revela a ficha interna/.test(vazou.erro), vazou.erro);
 const publico = gera(({ edita }) => edita("martelo", (f) => { f.divulgacao = "publica"; }), ["--publico"]);
 confere("--publico leva só as fichas liberadas", publico.ok && (publico.site.match(/<article /g) || []).length === 1 && !publico.site.includes('href="#engenheira"'), publico.erro);
+
+const nada = gera(undefined, ["--publico"]);
+confere("--publico sem nada liberado gera um site sem fichas", nada.ok && !nada.site.includes("<article ") && nada.site.includes("data-contagem>0<"), nada.erro);
+for (const [onde, destino] of [["sem SAIDA", undefined], ["com SAIDA na raiz", join(aqui, "..")], ["com SAIDA dentro do repositório", join(aqui, "..", "site", "nova")]]) {
+  const env = { ...process.env, SAIDA: destino }; if (!destino) delete env.SAIDA;
+  const antes = readFileSync(join(aqui, "../Source/CaisAmbar/Catalogo.h"), "utf8");
+  const r = spawnSync(process.execPath, [join(aqui, "gerar.mjs"), "--publico"], { env, encoding: "utf8" });
+  confere(`--publico recusa escrever no repositório, ${onde}`, r.status === 1 && /fora do repositório/.test(r.stderr) && readFileSync(join(aqui, "../Source/CaisAmbar/Catalogo.h"), "utf8") === antes && !existsSync(join(aqui, "../site/nova")), r.stderr);
+}
+
+// O cabeçalho tem que valer em C++20 estrito com nenhuma, uma ou todas as fichas.
+const gpp = spawnSync("g++", ["--version"]).status === 0;
+if (!gpp) console.log("sem g++: cabeçalho gerado não compilado");
+else for (const [r, fichas, numeros] of [[nada, 0, 0], [publico, 1, 4], [base, 15, 40]]) {
+  const pasta = mkdtempSync(join(temp, "cpp-"));
+  writeFileSync(join(pasta, "Catalogo.h"), r.jogo);
+  writeFileSync(join(pasta, "t.cpp"), `#include "Catalogo.h"
+static_assert(Catalogo::Fichas.size()==${fichas}&&Catalogo::Numeros.size()==${numeros});
+static_assert((Catalogo::ficha("martelo")!=nullptr)==${fichas > 0}&&(Catalogo::numero("martelo","dano")!=nullptr)==${fichas > 0});
+static_assert(!Catalogo::ficha("nada")&&!Catalogo::numero("martelo","nada"));
+int main(){}
+`);
+  const c = spawnSync("g++", ["-std=c++20", "-Wall", "-Wextra", "-Werror", "-pedantic-errors", "-fsyntax-only", "t.cpp"], { cwd: pasta, encoding: "utf8" });
+  confere(`cabeçalho com ${fichas} fichas e ${numeros} números compila em C++20 estrito`, c.status === 0, c.stderr);
+}
 
 const html = gera(({ cria }) => cria(nova({ nome: { pt: '<img src=x onerror="a">', en: "a \"b\" \\ c" } })));
 confere("texto com sinais de HTML não vira marcação", html.ok && !html.site.split("window.CAIS_TEXTOS")[0].includes("<img src=x"));
