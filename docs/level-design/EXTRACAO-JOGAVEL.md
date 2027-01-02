@@ -1,0 +1,23 @@
+# #25 — Voltar à entrada e escoltar a coleta pelo Cais
+
+**Revisão jogável do feedback de André (02/01, 15h04 BRT).** Substitui a primeira versão, que despachava o sushiman na eclusa. É o próprio mapa A/H, com ligações reais, não um novo modo/cena. Preserva combate aprovado, materiais #46, mapa e controles.
+
+## Fluxo a testar no Unreal
+
+1. Percorra A ou H e derrote o guardião. HUD: **chefe vencido, volte à ENTRADA**. Use E no elevador oeste para descer, siga seta/porta turquesa no fronte. Ainda não há cronômetro, coleta ou novos respawns. Inimigos originais não derrotados permanecem vivos.
+2. A equipe espera **do lado de fora** da porta. Pressione **E junto da porta** para abrir suas folhas e iniciar a caminhada de um sushiman provisório. Se não quiser enviar ninguém, o ponto de saída local marcado separadamente permite sair sem coleta. As interações da porta, saída e elevadores não sobrepõem seus círculos.
+3. Acompanhe o coletor pela dungeon: entrada → cais inferior → elevador leste (E) → passarela → indutor/queda (E) → cais inferior → elevador oeste (E) → eclusa. O NPC caminha pelos corredores existentes e usa essas ligações com transição de altura como o jogador. Ele percorre os pisos mesmo quando não há corpos; não precisa teleportar ao próximo cadáver. O mapa e o HUD indicam posição/piso. O NPC é autônomo e pode seguir enquanto o jogador não está presente.
+4. Corpos originais abatidos ficam visíveis sem bloquear a rota. Cada identidade de corpo torna-se uma ocorrência elegível uma única vez quando derrotada; vivos não são coletados. O NPC reserva e recolhe somente os disponíveis no piso percorrido. Corpos mortos posteriormente podem ser recolhidos se ainda estiverem no percurso; não há garantia de voltar a um piso já encerrado. Ao confirmar uma coleta aparece **ícone curvo de tentáculo com ventosas e +1 sobre o corpo** (quando em visão), o corpo fica esgotado e o contador aumenta. Não é loot solto no chão. Use **J/clique, Q, F** contra respawns menores enquanto acompanha o sushiman; eles procuram o NPC, não o jogador, aparecem em pisos sucessivos e não restauram/geram cadáveres elegíveis. A ameaça é separada dos sete inimigos originais. Na transição ela deixa de existir e outra pode aparecer no novo piso (hipótese de teste).
+5. Se o NPC morrer, não volta nessa execução; coleta interrompida não confirma, anteriores persistem. Depois de completar a rota, vá à eclusa/E, ou retorne antecipadamente à saída no fronte ou à eclusa após a porta aberta. **Fechamento/E ou timeout (retorno automático local)** liquida apenas ocorrências confirmadas uma vez no saldo tipado. Antes de confirmar, retorno dá zero. R reinicia e conserva apenas entregas já concluídas na sessão. Não existe hub/sede real, persistência, salário, comércio ou partilha multiplayer nesta versão.
+
+## Parâmetros e escopo
+
+`ConfigExtracao` define números provisórios: 150 s de janela **a partir da porta**, 3,2 s de coleta por corpo, velocidade do NPC 3,2 m/s, primeiro respawn 5 s, subsequentes após 9 s, vida 60 do NPC, 40 e dano 12 da ameaça. Os ensaios portáteis de percurso inteiro e defesa usaram cerca de 67–74 s: margem para o teste humano, não balanceamento final. A pausa/mapa suspende a simulação local; o NPC continua quando o jogador está em outro piso. Corpos não têm colisão, porta é apresentação e as ligações vêm da lógica existente. Arte, ícones e NPC são placeholders honestos, não modelos aprovados.
+
+O estado portátil usa os slots originais e `CorpoEstado` Latente/Disponível/Reservado/Esgotado; cada confirmação gera feedback e um marcador tipado que só vira saldo ao fechamento. #43 continua como laboratório de autorização e persistência futura, não serviço acoplado ao cliente. Sem definir perdas depois de morte/timeout, além da hipótese de reconciliação dos confirmados para este playtest.
+
+## Evidência e gate
+
+`Testes/extracao_jogavel.cpp`: derrota, retorno sem relógio, porta/saída distintas, percurso inteiro pelos mesmos controles (24, 60 e 144 FPS H; A 60), posição contínua do NPC/validez do piso, transição somente nas ligações, vários corpos com confirmar/ícone/entrega uma vez, respawn em pisos diferentes, cadáveres já esgotados, morte e crédito parcial, vivos não coletados, saída antes de confirmar e timeout. Inclui rota com inimigos sobreviventes ao final. Testes portáteis **não substituem UBT, abertura, tela, controles e playtest humano**. Não há captura inventada nem publicação.
+
+André: após o chefe, ficou claro voltar à porta? Você viu a equipe entrar e a caminhada por todos os pisos, as coletas e o +1? A escolta exige proteger e mover-se sem ficar esperando? O ponto de fechar/retornar ficou claro? Compare deixar a equipe sem proteção e escoltá-la; não retestar somente a paleta/combate antigo.

@@ -179,6 +179,7 @@ void ACaisPawn::BuildPort(){
 void ACaisPawn::BuildCast(){
  using namespace Porto;
  auto* Root=GetRootComponent();
+ G.extracaoHabilitada=true; // percurso real, sem modo de laboratório adicional
  Hero=Group(Root);
  for(int S:{-1,1}){
   Part(Hero,0,{4,S*21.,29},{49,32,58},Dark);
@@ -253,6 +254,39 @@ void ACaisPawn::BuildCast(){
    Part(Warnings[I],0,{Radius*std::cos(A),Radius*std::sin(A),0},{15,Radius*.27,6},Red,FRotator(0,18.*J,0));
   }
  }
+ // Coletor e respawn de teste legíveis com as mesmas formas existentes;
+ // identidade visual provisória, não modelagem/asset artístico novo.
+ // Porta do fronte: folhas deslizantes de prova, sem colisão nova.
+ auto* Porta=Group(Root);Porta->SetRelativeLocation(Loc({.35,5}));
+ for(int S:{-1,1})Part(Porta,0,{S*113.,0,114},{29,56,228},Steel);
+ Part(Porta,0,{0,0,231},{258,58,25},Gold);
+ PortaEsq=Group(Porta);PortaDir=Group(Porta);
+ Part(PortaEsq,0,{0,0,105},{105,20,205},Dark);
+ Part(PortaDir,0,{0,0,105},{105,20,205},Dark);
+ Part(PortaEsq,0,{0,-12,112},{90,5,14},Mint);
+ Part(PortaDir,0,{0,-12,112},{90,5,14},Mint);
+ Coletor=Group(Root);
+ Part(Coletor,2,{0,0,62},{62,55,84},Ivory);
+ Part(Coletor,1,{0,0,134},{53,53,53},Mint);
+ Part(Coletor,0,{0,0,101},{66,62,16},Steel);
+ for(int J:{-1,1})Part(Coletor,0,{0,J*17.,22},{32,27,44},Dark);
+ DespachoCue=Group(Root);
+ for(int J=0;J<20;J++){
+  const double A=J*UE_DOUBLE_PI/10.;
+  Part(DespachoCue,0,{82*std::cos(A),82*std::sin(A),0},{9,26,5},Mint,FRotator(0,18.*J,0));
+ }
+ Ameaca=Group(Root);Ameaca->SetRelativeScale3D(FVector(.68));
+ Part(Ameaca,1,{0,0,84},{115,108,133},TEXT("B34732"));
+ for(int J=0;J<8;J++){
+  auto* Arm=Group(Ameaca);Arm->SetRelativeRotation(FRotator(0,45.*J,0));
+  Part(Arm,1,{50,0,30},{97,30,36},TEXT("DD6941"),FRotator(-23,0,0));
+  Part(Arm,1,{90,0,17},{37,23,20},Ivory);
+ }
+ AmeacaCue=Group(Root);
+ for(int J=0;J<20;J++){
+  const double A=J*UE_DOUBLE_PI/10.;
+  Part(AmeacaCue,0,{155*std::cos(A),155*std::sin(A),0},{15,41,6},Red,FRotator(0,18.*J,0));
+ }
 }
 void ACaisPawn::Refresh(float Dt){
  using namespace Porto;
@@ -271,6 +305,7 @@ void ACaisPawn::Refresh(float Dt){
   int F=I?2:1;
   double H=G.floor==F?6.*F:0.;
   if(G.travel>0&&!G.drop&&(G.dest==F||G.floor==F))H=G.height;
+  else if(G.viagemColetor>0&&!G.quedaColetor&&(G.destColetor==F||G.pisoColetor==F))H=G.alturaColetor;
   Lifts[I]->SetRelativeLocation(Loc(I?west:east,H));
  }
  bool Show1=G.height>4.7||G.p.y<2.||G.p.x<16.;
@@ -281,18 +316,40 @@ void ACaisPawn::Refresh(float Dt){
  for(int I=0;I<7;++I){
   auto& E=G.enemies[I];
   bool Visible=E.floor==0||(E.floor==1?Show1:Show2);
-  Foes[I]->SetVisibility(E.hp>0&&Visible,true);
-  Foes[I]->SetRelativeLocation(Loc(E.p,E.floor*6+.06+E.hit));
+  const bool Corpo=!G.tier&&E.hp<=0;
+  Foes[I]->SetVisibility((E.hp>0||Corpo)&&Visible,true);
+  const double Escala=E.boss()?1.8:1.;
+  // Corpos permanecem no ponto de derrota, achatados e sem colisão (Part).
+  Foes[I]->SetRelativeScale3D(FVector(Escala,Escala,Corpo?Escala*.25:Escala));
+  Foes[I]->SetRelativeLocation(Loc(E.p,E.floor*6+.06+(Corpo?0.:E.hit)));
   auto Vect=G.p-E.p;
   const bool Locked=I==0&&(G.lineWarning()||(G.guardEncounter()&&G.lineImpact>0));
   if(Locked)Vect=G.lockedFacing;
   const double Tilt=I==0&&G.guardEncounter()&&G.phase==Phase::Recover?-20.:E.hit*180;
-  Foes[I]->SetRelativeRotation(FRotator(Tilt,FMath::RadiansToDegrees(std::atan2(Vect.x,Vect.y)),E.wind*23));
+  Foes[I]->SetRelativeRotation(Corpo?FRotator::ZeroRotator:FRotator(Tilt,FMath::RadiansToDegrees(std::atan2(Vect.x,Vect.y)),E.wind*23));
   Nets[I]->SetVisibility(E.hp>0&&Visible&&E.net>0,true);
   Warnings[I]->SetRelativeScale3D(FVector(G.tier?G.radius()/1.55:1.));
   Warnings[I]->SetVisibility(E.hp>0&&E.wind>0&&G.floor==E.floor&&!(I==0&&G.lineWarning()),true);
   Warnings[I]->SetRelativeLocation(Loc(E.aim,E.floor*6+.17));
  }
+ const bool Aberta=G.extracao.aberta(),Retornando=G.extracao.retornando();
+ const bool PortaAberta=Aberta||(G.extracao.fase==FaseExtracao::Fechada&&G.extracao.coletor!=ColetorEstado::Disponivel);
+ PortaEsq->SetVisibility(!G.tier,true);PortaDir->SetVisibility(!G.tier,true);
+ PortaEsq->SetRelativeLocation({PortaAberta?-164.:-52.,0,0});
+ PortaDir->SetRelativeLocation({PortaAberta?164.:52.,0,0});
+ const bool ColetorPresente=Retornando||(Aberta&&G.extracao.coletor!=ColetorEstado::Morto);
+ const bool PisoColetorVisivel=G.pisoColetor==0||(G.pisoColetor==1?Show1:Show2)||G.viagemColetor>0;
+ Coletor->SetVisibility(ColetorPresente&&PisoColetorVisivel,true);
+ Coletor->SetRelativeLocation(Loc(G.posColetor,G.alturaColetor+.08));
+ DespachoCue->SetVisibility(Retornando,true);
+ DespachoCue->SetRelativeLocation(Loc(entradaEquipe,.08));
+ const bool PisoAmeacaVisivel=G.ameaca.floor==0||(G.ameaca.floor==1?Show1:Show2);
+ Ameaca->SetVisibility(Aberta&&PisoAmeacaVisivel&&G.ameaca.hp>0,true);
+ Ameaca->SetRelativeLocation(Loc(G.ameaca.p,G.ameaca.floor*6+.06+G.ameaca.hit));
+ const auto MiraColetor=G.posColetor-G.ameaca.p;
+ Ameaca->SetRelativeRotation(FRotator(0,FMath::RadiansToDegrees(std::atan2(MiraColetor.x,MiraColetor.y)),0));
+ AmeacaCue->SetVisibility(Aberta&&PisoAmeacaVisivel&&G.ameaca.hp>0&&G.ameaca.wind>0,true);
+ AmeacaCue->SetRelativeLocation(Loc(G.ameaca.aim,G.ameaca.floor*6+.15));
  const auto& Enemy=G.enemies[0];
  const bool TrialAlive=G.guardEncounter()&&Enemy.hp>0&&G.hp>0&&!G.won;
  LineCue->SetVisibility(G.lineWarning()&&Enemy.hp>0&&G.hp>0&&!G.won,true);
@@ -318,10 +375,10 @@ void ACaisPawn::Tick(float DeltaSeconds){
  auto Tap=[PC](FKey Key){return PC->WasInputKeyJustPressed(Key);};
  if(Tap(EKeys::T)||Tap(EKeys::G)||(!G.tier&&Tap(EKeys::H))||Tap(EKeys::One)||Tap(EKeys::Two)||Tap(EKeys::Three)||Tap(EKeys::R)){
   const int Tier=Tap(EKeys::One)?1:Tap(EKeys::Two)?2:Tap(EKeys::Three)?3:G.tier;
-  if(Tap(EKeys::T))G.start(G.tier?0:1);
+  if(Tap(EKeys::T)){if(G.tier)G.startRoute(false,true);else G.start(1);}
   else if(Tap(EKeys::G))G.start(G.tier?G.tier:1,G.guardCycle()?Porto::Trial::Baseline:Porto::Trial::GuardCycle);
-  else if(!G.tier&&Tap(EKeys::H))G.startRoute(!G.routeTrial);
-  else if(!Tier&&Tap(EKeys::R))G.startRoute(G.routeTrial);
+  else if(!G.tier&&Tap(EKeys::H))G.startRoute(!G.routeTrial,true);
+  else if(!Tier&&Tap(EKeys::R))G.startRoute(G.routeTrial,true);
   else G.start(Tier,G.trial);
   Paused=false;ShowMap=false;Refresh(0);return;}
  if(Tap(EKeys::P))Paused=!Paused;
@@ -359,6 +416,18 @@ void ACaisHUD::DrawHUD(){
   DrawRect(Ink,Point.X-31*K,Point.Y,62*K,7*K);
   DrawRect(E.net>0?Teal:Tint(Red),Point.X-30*K,Point.Y+K,60*K*E.hp/E.full,5*K);
  }
+ if(S.extracao.aberta()&&S.floor==S.ameaca.floor&&S.ameaca.hp>0){
+  auto Point=Project(Loc(S.ameaca.p,S.ameaca.floor*6+1.4));
+  DrawRect(Ink,Point.X-31*K,Point.Y,62*K,7*K);
+  DrawRect(S.ameaca.net>0?Teal:Tint(Red),Point.X-30*K,Point.Y+K,60*K*S.ameaca.hp/S.ameaca.full,5*K);
+  Label(TEXT("RESPAWN FRACO"),Point.X,Point.Y-18*K,White,.8f,true);
+ }
+ if(S.extracao.aberta()&&S.floor==S.pisoColetor&&S.extracao.trabalhando()&&S.viagemColetor<=0){
+  auto Point=Project(Loc(S.posColetor,S.alturaColetor+1.65));
+  DrawRect(Ink,Point.X-37*K,Point.Y,74*K,8*K);
+  DrawRect(Teal,Point.X-36*K,Point.Y+K,72*K*S.extracao.vida/FMath::Max(1,S.extracao.config.vidaColetor),6*K);
+  Label(TEXT("PROTEJA O SUSHIMAN"),Point.X,Point.Y-19*K,Amber,.85f,true);
+ }
  auto Marker=[&](P Spot,int Floor,const TCHAR* Txt){
   if(S.tier||S.floor!=Floor||S.travel>0)return;
   auto Point=Project(Loc(Spot,Floor*6+.35));
@@ -369,13 +438,40 @@ void ACaisHUD::DrawHUD(){
  Marker(west,0,S.module?TEXT("ELEVADOR OESTE"):TEXT("SEM INDUÇÃO"));
  Marker(east,0,TEXT("ELEVADOR LESTE"));
  Marker(coil,1,S.module?TEXT("SALTO"):TEXT("INDUTOR"));
- Marker(seal,2,TEXT("ECLUSA"));
+ Marker(seal,2,S.extracao.aberta()?TEXT("RETORNO"):S.extracao.retornando()?TEXT("CHEFE VENCIDO"):TEXT("ECLUSA"));
+ if(S.extracao.retornando())Marker(entradaEquipe,0,TEXT("PORTA DA EQUIPE"));
+ if(S.extracao.retornando()||S.extracao.aberta())Marker(retornoFrente,0,TEXT("SAÍDA LOCAL"));
+ if(S.extracao.aberta())for(int I=0;I<int(S.enemies.size());++I){
+  const auto& E=S.enemies[I];if(E.hp>0||E.floor!=S.floor||(E.p-S.p).len()>8)continue;
+  const auto Estado=S.extracao.corpos[I];
+  Marker(E.p,E.floor,Estado==CorpoEstado::Esgotado?TEXT("CORPO ESGOTADO"):
+    Estado==CorpoEstado::Reservado?TEXT("EM COLETA"):S.extracao.coletor==ColetorEstado::Morto?TEXT("COLETA INTERROMPIDA"):TEXT("TENTÁCULO DISPONÍVEL"));
+ }
+ // Pictograma de tentáculo em curva, ventosas e +1: somente após uma
+ // ocorrência real mudar de Reservado para Esgotado; não é item no chão.
+ if(S.extracao.aberta()&&S.extracao.feedback>0&&S.extracao.ultimo>=0){
+  const auto& E=S.enemies[S.extracao.ultimo];
+  if(E.floor==S.floor){
+   const auto Pnt=Project(Loc(E.p,E.floor*6+1.55+(.9*(1.8-S.extracao.feedback))));
+   if(Pnt.X>50*K&&Pnt.X<W-50*K&&Pnt.Y>160*K&&Pnt.Y<H-150*K){
+    DrawRect(Ink,Pnt.X-33*K,Pnt.Y-28*K,68*K,35*K);
+    const FVector2D Curve[]={{-26,-9},{-22,-19},{-14,-22},{-5,-19},{-2,-11},{-8,-5}};
+    for(int J=0;J<5;++J)DrawLine(Pnt.X+Curve[J].X*K,Pnt.Y+Curve[J].Y*K,Pnt.X+Curve[J+1].X*K,Pnt.Y+Curve[J+1].Y*K,Amber,4*K);
+    for(int J=0;J<5;++J)DrawRect(Tint(Ivory),Pnt.X+Curve[J].X*K-1.2*K,Pnt.Y+Curve[J].Y*K-1.2*K,2.4*K,2.4*K);
+    Label(TEXT("+1"),Pnt.X+17*K,Pnt.Y-25*K,Teal,1.05f,true);
+   }
+  }
+ }
  if(S.routeGuardVisible())Marker(S.enemies[0].p,0,
   !S.routeGuardActive()?TEXT("POLVO PAUSADO"):S.routeGuardProtected()?TEXT("CONCHA FECHADA"):TEXT("POLVO EXPOSTO"));
  DrawRect(Ink,20*K,18*K,353*K,86*K);
  Label(TEXT("VÉSPERA   /   CAIS DE ÂMBAR"),36*K,28*K,Amber,1.15f);
  Label(FString::Printf(TEXT("ENGENHEIRA     %d / 100      +%d m"),S.hp,S.floor*6),36*K,55*K,White);
  DrawRect(Tint(Steel),36*K,82*K,313*K,8*K);DrawRect(Teal,36*K,82*K,313*K*S.hp/100,8*K);
+ if(!S.tier&&S.estoque.tentaculos>0){
+  DrawRect(Ink,20*K,109*K,353*K,27*K);
+  Label(FString::Printf(TEXT("GUILDA LOCAL: %llu tentáculo(s) de teste"),static_cast<unsigned long long>(S.estoque.tentaculos)),36*K,113*K,Teal,.86f);
+ }
  FString Task;
  if(S.floor==2)Task=S.enemies.back().hp>0?TEXT("Derrote o guardião. Evite o círculo vermelho."):TEXT("Sele a eclusa ao norte.");
  else if(S.floor==1)Task=S.module?TEXT("Salte do indutor para o cais inferior."):TEXT("Vá ao norte, depois oeste e sul até o indutor.");
@@ -394,12 +490,35 @@ void ACaisHUD::DrawHUD(){
  if(S.routeGuardVisible()&&!S.routeGuardActive()){
   Task=S.routeGuardInside(S.p)?TEXT("Vizinho em combate • polvo protegido"):TEXT("Entre no limite azul • polvo protegido");
  }
+ if(S.extracao.retornando())Task=S.floor==0?TEXT("Volte à PORTA da equipe. E para abrir."):TEXT("Chefe vencido! Volte à ENTRADA.");
+ if(S.extracao.aberta()){
+  switch(S.extracao.coletor){
+   case ColetorEstado::Disponivel:Task=TEXT("Despache um sushiman ou retorne sem coleta.");break;
+   case ColetorEstado::EmCaminho:Task=TEXT("Acompanhe o sushiman pela dungeon.");break;
+   case ColetorEstado::Coletando:Task=TEXT("Sushiman coletando. Interrompa o respawn.");break;
+   case ColetorEstado::Confirmado:Task=TEXT("Rota de coleta concluída! Retorne.");break;
+   case ColetorEstado::Morto:Task=TEXT("Coletor morto nesta incursão. Retorne.");break;
+  }
+ }
  DrawRect(Ink,W-493*K,18*K,473*K,69*K);
  Label(S.tier?(S.guardCycle()?FString::Printf(TEXT("GUARDA %d    /    %.1f s    /    %d esquivas"),S.tier,S.timer,S.avoided):FString::Printf(TEXT("DUELO %d    /    %.1f s    /    %d esquivas"),S.tier,S.timer,S.avoided)):(S.routeTrial?FString(TEXT("ROTA EXPERIMENTAL / ")):FString(TEXT("INCURSÃO  01     /     ")))+FString(S.floor==2?TEXT("ECLUSA"):S.floor?TEXT("PASSARELA"):TEXT("FRENTE")),W-475*K,28*K,Teal);
  Label(Task,W-475*K,53*K,White);
  if(S.routeGuardVisible()|| (S.routeTrial&&!S.tier&&S.timer>0)){
   DrawRect(Ink,W-493*K,91*K,473*K,25*K);
   Label(FString::Printf(TEXT("ENCONTRO %.1f s / %d evitados / %d bloqueios"),S.timer,S.avoided,S.blocks),W-475*K,95*K,Dim,.86f);
+ }
+ if(S.extracao.retornando()){
+  DrawRect(Ink,W-493*K,91*K,473*K,50*K);
+  Label(TEXT("EQUIPE AGUARDANDO FORA · SEM CRONÔMETRO"),W-475*K,95*K,Amber,.9f);
+  Label(S.floor==2?TEXT("Desça pelo elevador OESTE (E)."):TEXT("Porta turquesa no fronte; E para abrir."),W-475*K,117*K,White,.9f);
+ }
+ if(S.extracao.aberta()){
+  DrawRect(Ink,W-493*K,91*K,473*K,66*K);
+  Label(FString::Printf(TEXT("EXTRAÇÃO TESTE  %.1f s  /  %d tentáculo(s) confirmado(s)"),S.extracao.restante,S.extracao.confirmados),W-475*K,94*K,Amber,.9f);
+  DrawRect(Tint(Steel),W-475*K,119*K,425*K,7*K);
+  DrawRect(Amber,W-475*K,119*K,425*K*FMath::Clamp(S.extracao.restante/FMath::Max(.001,S.extracao.config.janela),0.,1.),7*K);
+  if(S.extracao.trabalhando())Label(FString::Printf(TEXT("Vida %d/%d  /  piso +%d m  /  coleta %.1f s"),S.extracao.vida,S.extracao.config.vidaColetor,S.pisoColetor*6,S.extracao.coletaRestante),W-475*K,132*K,White,.87f);
+  else Label(S.extracao.coletor==ColetorEstado::Morto?TEXT("Sem reentrada. Retorno mantém confirmados."):TEXT("Rota concluída. E na saída liquida confirmados."),W-475*K,132*K,White,.87f);
  }
  auto V=S.goal()-S.p;
  if(!S.tier&&V.len()>2.2&&S.travel<=0){
@@ -414,7 +533,8 @@ void ACaisHUD::DrawHUD(){
  case Action::Take:Hint=TEXT("E   /   Recuperar módulo magnético");break;
  case Action::Jump:Hint=TEXT("E   /   Ataque de queda  •  6 m");break;
  case Action::Locked:Hint=TEXT("Requer módulo da passarela leste");break;
- case Action::Close:Hint=TEXT("E   /   Encerrar a incursão");break;
+ case Action::Close:Hint=S.extracao.aberta()?FString::Printf(TEXT("E  /  Retornar com %d confirmado(s)"),S.extracao.confirmados):S.extracao.retornando()?TEXT("E  /  Sair sem chamar a equipe"):TEXT("E   /   Encerrar a incursão");break;
+ case Action::Dispatch:Hint=TEXT("E  /  Abrir porta e chamar sushiman");break;
  case Action::Clear:Hint=TEXT("Guardião em combate");break;
  default:break;
  }
@@ -457,6 +577,8 @@ void ACaisHUD::DrawHUD(){
    if(F==1)Dot(coil,White);
    if(F==2)Dot(seal,White);
    if(F==S.floor)Dot(S.p,Teal);
+   if(S.extracao.retornando()&&F==0)Dot(entradaEquipe,Amber);
+   if(S.extracao.aberta()&&F==S.pisoColetor)Dot(S.posColetor,Tint(Ivory));
   }
   Label(TEXT("Turquesa   Você          Âmbar   Elevadores          Branco   Indutor ou eclusa"),W/2,H/2+146*K,White,1.05f,true);
   Label(Task,W/2,H/2+195*K,Teal,1.14f,true);
@@ -466,5 +588,7 @@ void ACaisHUD::DrawHUD(){
   Label(S.won?(S.tier?TEXT("DUELO VENCIDO"):TEXT("INCURSÃO ENCERRADA")):S.hp<=0?TEXT("SINAL PERDIDO"):TEXT("PAUSA"),W/2,H/2-52*K,Amber,2.f,true);
   if(S.tier)Label(FString::Printf(TEXT("%.1f s   /   %d ataques   /   %d evitados   /   %d bloqueios"),S.timer,S.attempts,S.avoided,S.blocks),W/2,H/2+56*K,Teal,1.f,true);
   Label(S.won||S.hp<=0?FString::Printf(TEXT("%d inimigos abatidos     /     R para reiniciar"),S.kills):FString(TEXT("P para continuar")),W/2,H/2+23*K,White,1.25f,true);
+  if(!S.tier&&S.extracao.fase==FaseExtracao::Fechada)
+   Label(FString::Printf(TEXT("Retorno: +%d tentáculo (teste)   /   Saldo local da guilda: %llu"),S.extracao.entregues,static_cast<unsigned long long>(S.estoque.tentaculos)),W/2,H/2+54*K,Teal,1.f,true);
  }
 }
