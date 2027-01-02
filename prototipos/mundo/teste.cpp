@@ -1,0 +1,256 @@
+// Casos N01 a N10 do ensaio multiplayer, em simulação. Com "tabela", mede quanto cada jogador recebe na cidade.
+#define _GLIBCXX_ASSERTIONS
+#include "mundo.h"
+#include <cassert>
+#include <cstdio>
+#include <cstring>
+#include <limits>
+using namespace Mundo;
+
+namespace {
+constexpr uint32_t A=1,B=2,C=3,D=4,E=5;
+void passa(Autoridade& a,int n){for(int i=0;i<n;i++)a.avanca();}
+void vai(Autoridade& a,Sessao s,P alvo,int limite=800){
+ for(int i=0;i<limite;i++){const P eu=a.vista(s)->eu;if(longe(eu,alvo)<.3)return;a.anda(s,{alvo.x-eu.x,alvo.y-eu.y});a.avanca();}
+}
+bool ve(const Autoridade& a,Sessao s,uint32_t quem){const auto v=a.vista(s);for(const auto& o:v->outros)if(o.personagem==quem)return true;return false;}
+uint32_t junta(Autoridade& a,Sessao lider,std::vector<Sessao> resto){
+ for(Sessao s:resto)assert(a.convida(lider,s.personagem)==Codigo::Ok);
+ const uint32_t g=a.vista(lider)->grupo;
+ for(Sessao s:resto)assert(a.aceita(s,g)==Codigo::Ok);
+ return g;
+}
+uint32_t entra(Autoridade& a,std::vector<Sessao> quem,const std::string& chave){
+ const Resultado r=a.pedeEntrada(quem[0],chave);assert(r.codigo==Codigo::Ok);
+ for(Sessao s:quem)assert(a.carregou(s,r.id)==Codigo::Ok);
+ for(Sessao s:quem)assert(a.vista(s)->incursao==r.id);
+ return r.id;
+}
+void completa(Autoridade& a,Sessao s){vai(a,s,Alavanca);assert(a.abre(s)==Codigo::Ok);vai(a,s,Fim);assert(a.conclui(s)==Codigo::Ok);}
+
+void n01(){
+ Autoridade a;const Sessao sa=a.conecta(A),sb=a.conecta(B);
+ const P antes=a.vista(sb)->outros.at(0).p;
+ for(int i=0;i<20;i++){assert(a.anda(sa,{1,0})==Codigo::Ok);a.avanca();}
+ const P depois=a.vista(sb)->outros.at(0).p;
+ assert(std::abs(depois.x-antes.x-20*Passo)<1e-9&&depois.y==antes.y);
+ for(uint32_t c:{C,D,E})a.conecta(c);
+ assert(a.vista(sa)->outros.size()==4&&a.vista(sa)->incursao==0);
+ // Andar depressa demais ou para lugar nenhum.
+ assert(a.anda(sa,{1e300,0})==Codigo::Ok&&a.anda(sa,{1,0})==Codigo::JaFeito);a.avanca();
+ assert(std::abs(a.vista(sa)->eu.x-antes.x-21*Passo)<1e-9);
+ assert(a.anda(sa,{std::numeric_limits<double>::quiet_NaN(),0})==Codigo::Invalido);
+ // Fora do alcance da vista, um não recebe o outro, e isso vale para os dois.
+ vai(a,sa,{59,30});assert(!ve(a,sa,B)&&!ve(a,sb,A));
+ std::puts("N01 cidade: presenca, movimento e alcance da vista");
+}
+void n02(){
+ Autoridade a;Sessao s[6];for(uint32_t c=1;c<=5;c++)s[c]=a.conecta(c);
+ const uint32_t g=junta(a,s[A],{s[B],s[C],s[D]});
+ assert(a.convida(s[A],E)==Codigo::GrupoCheio&&a.aceita(s[E],g)==Codigo::SemConvite&&a.emGrupo(g)==4);
+ assert(a.convida(s[B],E)==Codigo::SoLider&&a.pedeEntrada(s[B],"b").codigo==Codigo::SoLider);
+ const uint32_t i1=entra(a,{s[A],s[B],s[C],s[D]},"k1");
+ assert(a.vista(s[E])->outros.empty()&&a.vista(s[E])->incursao==0);
+ const uint32_t i2=entra(a,{s[E]},"k1"); // a chave de um não interfere na do outro
+ assert(i1!=i2&&a.vista(s[A])->outros.size()==3&&a.vista(s[E])->outros.empty()&&!ve(a,s[A],E));
+ // Cinco convites aceitos ao mesmo tempo: o quinto fica de fora.
+ Autoridade b;Sessao t[7];for(uint32_t c=1;c<=6;c++)t[c]=b.conecta(c);
+ for(uint32_t c=2;c<=6;c++)assert(b.convida(t[1],c)==Codigo::Ok);
+ const uint32_t h=b.vista(t[1])->grupo;int dentro=0;for(uint32_t c=2;c<=6;c++)dentro+=b.aceita(t[c],h)==Codigo::Ok;
+ assert(dentro==3&&b.emGrupo(h)==4);
+ std::puts("N02 grupo de quatro, solo, quinto recusado");
+}
+void n03(){
+ Autoridade a;const Sessao sa=a.conecta(A),sb=a.conecta(B);junta(a,sa,{sb});
+ const Resultado r=a.pedeEntrada(sa,"k");
+ for(int i=0;i<3;i++){const Resultado q=a.pedeEntrada(sa,"k");assert(q.repetido&&q.codigo==Codigo::Ok&&q.id==r.id);}
+ const Resultado outra=a.pedeEntrada(sa,"k2");assert(outra.codigo==Codigo::EmTransferencia&&outra.id==r.id);
+ assert(a.volta(sa,"k").codigo==Codigo::ChaveEmUso&&a.pedeEntrada(sa,"").codigo==Codigo::ChaveVazia);
+ assert(a.abertas()==1);
+ for(Sessao s:{sa,sb})a.carregou(s,r.id);
+ assert(a.pedeEntrada(sa,"k").id==r.id&&a.pedeEntrada(sa,"k3").codigo==Codigo::EmIncursao&&a.abertas()==1);
+ // A composição reservada não muda.
+ Autoridade b;const Sessao x=b.conecta(A),y=b.conecta(B),z=b.conecta(C);const uint32_t g=junta(b,x,{y});
+ assert(b.convida(x,C)==Codigo::Ok);b.pedeEntrada(x,"k");
+ assert(b.aceita(z,g)==Codigo::EmTransferencia&&b.emGrupo(g)==2&&b.convida(x,C)==Codigo::EmTransferencia);
+ std::puts("N03 pedido repetido: uma incursao, uma associacao");
+}
+void n04(){
+ Ajuste j;j.carga=100;Autoridade a(j);Sessao s[5];for(uint32_t c=1;c<=4;c++)s[c]=a.conecta(c);
+ const uint32_t g=junta(a,s[A],{s[B],s[C],s[D]});
+ uint32_t id=a.pedeEntrada(s[A],"1").id;
+ for(uint32_t c:{A,B,C})assert(a.carregou(s[c],id)==Codigo::Ok);
+ // Um não carregou: ninguém entrou, todos ainda se veem na cidade e nada do percurso funciona.
+ for(uint32_t c=1;c<=4;c++)assert(a.vista(s[c])->incursao==0&&a.vista(s[c])->reserva==id&&a.vista(s[c])->outros.size()==3);
+ assert(a.abre(s[A])==Codigo::ForaDaIncursao&&a.conclui(s[A])==Codigo::ForaDaIncursao);
+ passa(a,100);
+ for(uint32_t c=1;c<=4;c++)assert(a.vista(s[c])->reserva==0&&a.vista(s[c])->incursao==0);
+ assert(a.abertas()==0&&a.emGrupo(g)==4&&a.carregou(s[D],id)==Codigo::SemReserva);
+ // Desistir solta o grupo inteiro na hora.
+ id=a.pedeEntrada(s[A],"2").id;assert(a.desiste(s[D])==Codigo::Ok&&a.abertas()==0&&!a.vista(s[A])->reserva);
+ // Quem carregou e caiu antes da hora tem que carregar de novo. O grupo não entra com um corpo vazio.
+ id=a.pedeEntrada(s[A],"3").id;for(uint32_t c:{B,C,D})a.carregou(s[c],id);
+ a.cai(s[D]);assert(a.carregou(s[A],id)==Codigo::Ok&&!a.vista(s[A])->incursao);
+ s[D]=a.conecta(D);assert(!a.vista(s[D])->incursao&&a.vista(s[D])->reserva==id);
+ assert(a.carregou(s[D],id)==Codigo::Ok&&a.vista(s[A])->incursao==id&&a.vista(s[D])->incursao==id);
+ for(uint32_t c=1;c<=4;c++)assert(a.volta(s[c],"v").codigo==Codigo::Ok);
+ // O mesmo vale para quem troca de conexão sem a antiga ter caído.
+ id=a.pedeEntrada(s[A],"4").id;for(uint32_t c:{B,C,D})a.carregou(s[c],id);
+ s[D]=a.conecta(D);assert(a.carregou(s[A],id)==Codigo::Ok&&!a.vista(s[A])->incursao);
+ assert(a.carregou(s[D],id)==Codigo::Ok&&a.vista(s[A])->incursao==id);
+ // Resposta perdida depois de entrar: repetir não faz nada, e a vista diz onde o personagem está.
+ assert(a.carregou(s[D],id)==Codigo::JaFeito&&a.abertas()==1);
+ std::puts("N04 entrada interrompida: todos entram ou ninguem entra");
+}
+void n05n06(){
+ Autoridade a;Sessao s[6];for(uint32_t c=1;c<=5;c++)s[c]=a.conecta(c);
+ junta(a,s[A],{s[B],s[C],s[D]});
+ const uint32_t i1=entra(a,{s[A],s[B],s[C],s[D]},"k");entra(a,{s[E]},"k");
+ // Ordem e distância.
+ assert(a.abre(s[A])==Codigo::Longe&&a.conclui(s[A])==Codigo::Fechada);
+ vai(a,s[E],{20,0},400);assert(a.vista(s[E])->eu.x==Porta); // a porta segura
+ vai(a,s[A],Alavanca);assert(a.abre(s[A])==Codigo::Ok&&a.abre(s[A])==Codigo::JaFeito);
+ for(uint32_t c:{A,B,C,D})assert(a.vista(s[c])->aberta);
+ assert(!a.vista(s[E])->aberta);
+ vai(a,s[B],{20,0});assert(a.vista(s[B])->eu.x>Porta);
+ for(int i=0;i<60;i++){a.anda(s[E],{1,0});a.avanca();}assert(a.vista(s[E])->eu.x==Porta);
+ assert(a.conclui(s[B])==Codigo::Longe);
+ // E conhece o número da incursão alheia. Não adianta.
+ const Vista antes=*a.vista(s[A]);
+ assert(a.carregou(s[E],i1)==Codigo::SemReserva&&a.vista(s[E])->outros.empty());
+ const Vista depois=*a.vista(s[A]);assert(depois.outros.size()==3&&depois.aberta==antes.aberta&&depois.fase==antes.fase);
+ // Nem com a sessão certa em nome de outro personagem.
+ assert(!a.vista({A,s[A].numero+1})&&a.abre({99,1})==Codigo::SessaoInvalida);
+ vai(a,s[E],Alavanca);assert(a.abre(s[E])==Codigo::Ok);vai(a,s[E],Fim);assert(a.conclui(s[E])==Codigo::Ok);
+ assert(a.vista(s[E])->marcador==1&&a.vista(s[A])->marcador==0&&a.vista(s[A])->fase==Fase::Percurso);
+ std::puts("N05 e N06 porta, ordem, alcance e acesso indevido");
+}
+void n07n08(){
+ Autoridade a;Sessao s[5];for(uint32_t c=1;c<=3;c++)s[c]=a.conecta(c);
+ const uint32_t g=junta(a,s[A],{s[B],s[C]}),id=entra(a,{s[A],s[B],s[C]},"k");
+ vai(a,s[A],Alavanca);a.abre(s[A]);vai(a,s[B],{15,0});
+ const Sessao velha=s[B];const P onde=a.vista(s[B])->eu;
+ a.cai(s[B]);passa(a,15*Hz);
+ assert(a.anda(velha,{1,0})==Codigo::SessaoInvalida&&!a.vista(velha));
+ assert(a.vista(s[A])->outros.size()==2); // o lugar continua dele
+ s[B]=a.conecta(B);const Vista v=*a.vista(s[B]);
+ assert(v.incursao==id&&v.aberta&&v.marcador==0&&v.eu.x==onde.x&&v.eu.y==onde.y);
+ assert(a.anda(velha,{1,0})==Codigo::SessaoInvalida&&a.cai(velha)==Codigo::SessaoInvalida&&a.vista(s[B])); // a queda da antiga chega tarde
+ // Trocar de conexão sem a antiga ter caído também deixa uma só.
+ const Sessao outra=a.conecta(B);assert(!a.vista(s[B])&&a.vista(outra)&&a.vista(s[A])->outros.size()==2);s[B]=outra;
+ // N08: C passa do prazo.
+ a.cai(s[C]);passa(a,60*Hz-1);assert(a.membros(id).size()==3);a.avanca();
+ assert(a.membros(id).size()==2&&a.emGrupo(g)==2&&a.vista(s[A])->outros.size()==1);
+ passa(a,15*Hz);s[C]=a.conecta(C);const Vista c=*a.vista(s[C]);
+ assert(c.incursao==0&&c.grupo==0&&c.marcador==0&&c.outros.empty());
+ // Todos somem: a incursão é liberada, e não antes do prazo.
+ a.cai(s[A]);a.cai(s[B]);passa(a,60*Hz-1);assert(a.abertas()==1);a.avanca();assert(a.abertas()==0&&a.emGrupo(g)==0);
+ std::puts("N07 e N08 volta dentro do prazo, e fim do prazo");
+}
+void n09n10(){
+ Autoridade a;Sessao s[6];for(uint32_t c=1;c<=5;c++)s[c]=a.conecta(c);
+ junta(a,s[A],{s[B],s[C],s[D]});const uint32_t i1=entra(a,{s[A],s[B],s[C],s[D]},"k");entra(a,{s[E]},"k");
+ a.cai(s[D]);completa(a,s[A]); // D caiu há pouco e ainda tem o lugar
+ for(Sessao q:{s[A],s[B],s[A]})assert(a.conclui(q)==Codigo::JaFeito);
+ s[D]=a.conecta(D);for(uint32_t c:{A,B,C,D})assert(a.vista(s[c])->marcador==1);
+ assert(a.vista(s[E])->marcador==0);
+ // Concluir não expulsa ninguém. Cada um volta quando pede, e a resposta perdida pode ser repetida.
+ assert(a.vista(s[A])->incursao==i1&&a.vista(s[A])->fase==Fase::Concluida);
+ assert(a.volta(s[A],"v").id==i1);const P praca=a.vista(s[A])->eu;
+ for(int i=0;i<10;i++){a.anda(s[A],{1,0});a.avanca();}
+ const Resultado r=a.volta(s[A],"v");assert(r.repetido&&r.id==i1&&a.vista(s[A])->eu.x>praca.x); // repetir não teleporta
+ assert(a.volta(s[A],"v2").codigo==Codigo::ForaDaIncursao);
+ assert(!ve(a,s[A],B)&&a.vista(s[B])->outros.size()==2);
+ for(uint32_t c:{B,C,D})assert(a.volta(s[c],"v").codigo==Codigo::Ok);
+ assert(a.abertas()==1&&a.vista(s[A])->outros.size()==3);
+ // Nova incursão em três, depois de um sair do grupo. Começa fechada, e sair antes não conta.
+ assert(a.saiDoGrupo(s[A])==Codigo::Ok&&a.pedeEntrada(s[C],"x").codigo==Codigo::SoLider);
+ const uint32_t i3=entra(a,{s[B],s[C],s[D]},"nova");assert(i3!=i1&&!a.vista(s[B])->aberta);
+ for(uint32_t c:{B,C,D}){assert(a.volta(s[c],"n").codigo==Codigo::Ok);assert(a.vista(s[c])->marcador==1);}
+ assert(a.abertas()==1); // só a de E
+ // Uma chave antiga não leva de volta nem cria outra.
+ assert(a.pedeEntrada(s[A],"k").repetido&&!a.vista(s[A])->incursao&&a.abertas()==1);
+ std::puts("N09 e N10 conclusao unica, volta e nova incursao");
+}
+
+// Pedidos sorteados, com conexões velhas, chaves repetidas e números alheios. O que não pode acontecer nunca acontece.
+void sorteado(){
+ uint32_t x=2061;auto sorte=[&](uint32_t n){x=x*1664525u+1013904223u;return (x>>16)%n;};
+ int entradas=0,conclusoes=0,cancelos=0;size_t maior=0;
+ for(int rodada=0;rodada<30;rodada++){
+  Ajuste j;j.tolerancia=60;j.carga=40;Autoridade a(j);constexpr uint32_t N=8;
+  std::vector<std::vector<Sessao>> todas(N+1);std::map<uint32_t,int> marcas;std::map<uint32_t,std::set<uint32_t>> contou;uint32_t maiorId=0;
+  for(uint32_t c=1;c<=N;c++)todas[c].push_back(a.conecta(c));
+  for(int t=0;t<2500;t++){
+   for(int vez=0;vez<3;vez++){
+   const uint32_t c=1+sorte(N),outro=1+sorte(N);
+   const Sessao s=sorte(12)?todas[c].back():todas[c][sorte(uint32_t(todas[c].size()))];
+   const std::string chave=std::to_string(sorte(30)?uint32_t(t*3+vez):sorte(50));
+   switch(sorte(14)){
+    case 0:if(!sorte(12))todas[c].push_back(a.conecta(c));break;
+    case 1:if(!sorte(12))a.cai(s);break;
+    case 2:case 3:a.convida(s,outro);break;
+    case 4:if(sorte(4)){for(uint32_t k=1;k<=N;k++)if(const auto w=a.vista(todas[k].back()))a.aceita(s,w->grupo);}else a.aceita(s,sorte(maiorId+2));break;
+    case 5:if(!sorte(12))a.saiDoGrupo(s);break;
+    case 6:if(!sorte(12)){const Resultado r=a.pedeEntrada(s,chave);maiorId=std::max(maiorId,r.id);}break;
+    case 8:if(!sorte(2)&&a.desiste(s)==Codigo::Ok)++cancelos;break;
+    case 9:if(!sorte(6))a.volta(s,chave);break;
+    case 10:a.carregou(s,sorte(maiorId+2));break;
+    default:break;
+   }}
+   for(uint32_t k=1;k<=N;k++){
+    const Sessao q=todas[k].back();const auto w=a.vista(q);if(!w)continue;
+    if(w->reserva&&!sorte(8)&&a.carregou(q,w->reserva)==Codigo::Ok&&a.vista(q)->incursao)++entradas;
+    if(!w->incursao){a.anda(q,{double(sorte(3))-1,double(sorte(3))-1});continue;}
+    const P alvo=w->fase==Fase::Concluida?Entrada:w->aberta?Fim:Alavanca;a.anda(q,{alvo.x-w->eu.x,alvo.y-w->eu.y});a.abre(q);
+    const std::vector<uint32_t> dentro=a.membros(w->incursao);
+    if(a.conclui(q)==Codigo::Ok){
+     ++conclusoes;
+     for(uint32_t m:dentro){assert(contou[w->incursao].insert(m).second);++marcas[m];}
+    }
+   }
+   a.avanca();
+   // Regras que valem depois de qualquer pedido.
+   std::map<uint32_t,uint32_t> onde;
+   for(uint32_t id=1;id<=maiorId;id++){const auto m=a.membros(id);assert(m.size()<=MaxGrupo);for(uint32_t k:m)assert(onde.emplace(k,id).second);}
+   for(uint32_t k=1;k<=N;k++){
+    for(size_t i=0;i+1<todas[k].size();i++)assert(!a.vista(todas[k][i]));
+    const auto w=a.vista(todas[k].back());if(!w){continue;}
+    assert(w->marcador==marcas[k]&&!(w->incursao&&w->reserva)&&a.emGrupo(w->grupo)<=MaxGrupo&&(!w->grupo||a.emGrupo(w->grupo)>=1));
+    const uint32_t lugar=w->incursao?w->incursao:w->reserva;assert((onde.count(k)?onde[k]:0)==lugar);
+    maior=std::max(maior,w->incursao?w->outros.size()+1:0);
+    for(const Visto& o:w->outros){
+     const auto z=a.vista(todas[o.personagem].back());
+     if(z){assert(z->incursao==w->incursao);if(!w->incursao)assert(longe(z->eu,w->eu)<=18);}
+     else assert(w->incursao&&!o.ligado);
+    }
+   }
+  }
+  for(uint32_t k=1;k<=N;k++)a.cai(todas[k].back());
+  passa(a,61);assert(a.abertas()==0);
+ }
+ assert(entradas>200&&conclusoes>100&&cancelos>20&&maior==4);
+ std::printf("Sorteado: 225000 pedidos, %d entradas, %d conclusoes, %d desistencias, nenhuma regra quebrada\n",entradas,conclusoes,cancelos);
+}
+
+// Quantas presenças cada jogador recebe por tique. Serve para pensar em capacidade; não escolhe nenhuma.
+void tabela(){
+ std::puts("jogadores | todos espalhados: media e pior | todos na praca: media e pior");
+ for(int n:{5,50,100,200,500}){
+  double media[2]{};size_t pior[2]{};
+  for(int junto=0;junto<2;junto++){
+   Autoridade a;std::vector<Sessao> s;uint32_t x=7;auto sorte=[&]{x=x*1664525u+1013904223u;return (x>>16)/65536.;};
+   for(int i=0;i<n;i++)s.push_back(a.conecta(uint32_t(i+1)));
+   std::vector<P> alvo;for(int i=0;i<n;i++)alvo.push_back(junto?P{25+10*sorte(),25+10*sorte()}:P{60*sorte(),60*sorte()});
+   for(int t=0;t<300;t++){for(int i=0;i<n;i++){const P e=a.vista(s[size_t(i)])->eu;if(longe(e,alvo[size_t(i)])>.3)a.anda(s[size_t(i)],{alvo[size_t(i)].x-e.x,alvo[size_t(i)].y-e.y});}a.avanca();if(n>200&&t>160)break;}
+   for(Sessao q:s){const size_t k=a.vista(q)->outros.size();media[junto]+=double(k)/n;pior[junto]=std::max(pior[junto],k);}
+  }
+  std::printf("%9d | %6.0f e %3zu                    | %6.0f e %3zu\n",n,media[0],pior[0],media[1],pior[1]);
+ }
+}
+}
+
+int main(int n,char** a){
+ if(n>1&&!std::strcmp(a[1],"tabela")){tabela();return 0;}
+ n01();n02();n03();n04();n05n06();n07n08();n09n10();sorteado();
+}
