@@ -33,7 +33,7 @@ private:
  UPROPERTY() TObjectPtr<UCameraComponent> Cam;
  UPROPERTY() TArray<TObjectPtr<UStaticMesh>> Shapes;
  UPROPERTY() TMap<FString,TObjectPtr<UMaterialInterface>> Paint;
- USceneComponent *Hero=nullptr,*Hammer=nullptr,*Drone=nullptr,*Pulse=nullptr,*Core=nullptr,*Diamond=nullptr;
+ USceneComponent *LineCue=nullptr,*ImpactCue=nullptr,*GuardCue=nullptr,*RecoveryCue=nullptr,*Hero=nullptr,*Hammer=nullptr,*Drone=nullptr,*Pulse=nullptr,*Core=nullptr,*Diamond=nullptr;
  USceneComponent *Levels[3]{},*Lifts[2]{},*Foes[7]{},*Nets[7]{},*Warnings[7]{};
  USceneComponent* Group(USceneComponent* Parent);
  UStaticMeshComponent* Part(USceneComponent* Parent,int Kind,FVector Position,FVector Size,const TCHAR* Hex,FRotator Rot=FRotator::ZeroRotator);

@@ -36,6 +36,18 @@ struct Input {
  bool use=false,attack=false,roll=false,net=false,pull=false;
 };
 enum class Action {None,Up,Down,Locked,Take,Jump,Close,Clear};
+// Hipóteses isoladas do ensaio, não regras do mapa nem do futuro combate em rede.
+enum class Trial {Baseline,ShortPause,Line,GuardCycle};
+enum class Phase {Approach,Guard,Tell,Recover};
+struct TrialConfig {
+ double guard=.55, lineLength=8.0, lineHalfWidth=.85, afterHit=.54;
+};
+inline double dot(P a,P b){return a.x*b.x+a.y*b.y;}
+inline bool inLine(P p,P origin,P facing,double length,double halfWidth){
+ const P v=p-origin;
+ const double along=dot(v,facing), side=v.x*facing.y-v.y*facing.x;
+ return along>=0&&along<=length&&std::abs(side)<=halfWidth;
+}
 struct Game {
  P p{6,5},dir{1,0},dashDir{};
  int floor=0,dest=0,hp=100,kills=0;
@@ -43,11 +55,27 @@ struct Game {
  int tier=0,attempts=0,avoided=0,blocks=0;
  double timer=0,opening=0,shield=0;
  bool sweep=false;
+ Trial trial=Trial::Baseline;
+ Phase phase=Phase::Approach;
+ TrialConfig trialConfig{};
+ P lockedOrigin{},lockedFacing{0,-1};
+ double phaseTime=0,lineImpact=0;
+ bool guardCycle()const{return tier&&trial==Trial::GuardCycle;}
+ bool lineWarning()const{return tier&&(guardCycle()||(trial==Trial::Line&&!sweep))&&enemies[0].wind>0;}
+ bool lineThreat(P where)const{return inLine(where,lockedOrigin,lockedFacing,trialConfig.lineLength,trialConfig.lineHalfWidth);}
+ bool danger(P where)const{return lineWarning()?lineThreat(where):(where-enemies[0].aim).len()<=radius();}
+ double recoveryDuration()const{return tier==1?1.65:tier==2?1.32:1.12;}
+ void lockLine(Guard& e){
+  lockedOrigin=e.p;
+  const P v=p-e.p;
+  if(v.len()>.001)lockedFacing=v.unit();
+ }
  double signal()const{return (tier==1?1.45:tier==2?1.05:.78)+(sweep?.15:0.);}
  double radius()const{return sweep?3.4:1.65;}
- void start(int level){
+ void start(int level,Trial mode=Trial::Baseline){
   *this=Game{};
   tier=level;
+  trial=level?mode:Trial::Baseline;
   if(!tier)return;
   floor=2;height=12;p={8,15};dir={0,1};
   for(auto& e:enemies)e.hp=0;
@@ -107,6 +135,7 @@ struct Game {
     dir=(e.p-p).unit();
     if(opening>0){
      opening=0;strike(e,20,dir*.55);freeze=.055;
+     if(trial==Trial::ShortPause)e.cool=std::min(e.cool,trialConfig.afterHit);
      if(e.hp<=0){won=true;return;}
     }else{++blocks;shield=.22;}
    }
@@ -114,15 +143,69 @@ struct Game {
   if(e.wind>0){
    e.wind=std::max(0.,e.wind-dt);
    if(e.wind==0){
-    if(inv<=0&&(p-e.aim).len()<=radius()){
+    if(inv<=0&&(trial==Trial::Line&&!sweep?lineThreat(p):(p-e.aim).len()<=radius())){
      hp=std::max(0,hp-25);hurt=.25;inv=.42;move(p,v.unit()*.9,2);
     }else{++avoided;opening=tier==1?1.65:tier==2?1.32:1.12;}
     e.cool=opening+.54;
    }
   }else if(e.cool==0&&v.len()<2.48){
    sweep=(attempts++%2)==1;e.aim=sweep?e.p:p;e.wind=signal();
+   if(trial==Trial::Line&&!sweep)lockLine(e);
   }else if(e.cool==0&&e.net==0&&v.len()>=2.48){
    move(e.p,v.unit()*(dt*3.4),2);
+  }
+ }
+ // Guarda explícita -> mira travada -> impacto em linha -> cansaço.
+ // Uma resposta válida termina a recuperação; o ataque bloqueado jamais cancela a preparação.
+ void guardedDuel(double dt,Input in){
+  timer+=dt;
+  lineImpact=std::max(0.,lineImpact-dt);
+  auto& e=enemies[0];
+  for(double* t:{&e.cool,&e.hit,&e.net,&opening,&shield})*t=std::max(0.,*t-dt);
+  if(in.move.len()>.05)dir=in.move.unit();
+  if(in.roll&&rollCD==0){dash=.19;rollCD=1.1;inv=.32;dashDir=dir;}
+  move(p,dash>0?dashDir*(dt*16):in.move.unit()*(dt*5.7),floor);
+  const P v=p-e.p;
+  if(in.net&&netCD==0&&v.len()<9){e.net=1.65;netCD=4;}
+  if(in.attack&&swing==0&&dash==0){
+   swing=.38;
+   if(v.len()<=2.7){
+    dir=(e.p-p).unit();
+    if(phase==Phase::Recover&&opening>0){
+     opening=0;strike(e,20,dir*.55);freeze=.055;
+     phase=Phase::Approach;phaseTime=0;e.cool=trialConfig.afterHit;
+     if(e.hp<=0)won=true;
+     return;
+    }
+    ++blocks;shield=.22;
+   }
+  }
+  switch(phase){
+   case Phase::Approach:
+    if(e.cool>0)break;
+    if(v.len()<2.48){phase=Phase::Guard;phaseTime=trialConfig.guard;}
+    else if(e.net==0)move(e.p,v.unit()*(dt*3.4),floor);
+    break;
+   case Phase::Guard:
+    phaseTime=std::max(0.,phaseTime-dt);
+    if(phaseTime==0){
+     phase=Phase::Tell;lockLine(e);e.aim=p;e.wind=signal();++attempts;
+    }
+    break;
+   case Phase::Tell:
+    e.wind=std::max(0.,e.wind-dt);
+    if(e.wind==0){
+     if(inv<=0&&lineThreat(p)){
+      hp=std::max(0,hp-25);hurt=.25;inv=.42;move(p,v.unit()*.9,floor);
+     }else ++avoided;
+     lineImpact=.14; // pulso visual, não prolonga a janela de dano.
+     // O cansaço tem a mesma janela, mesmo se acertar. Quatro impactos de 25 matam.
+     phase=Phase::Recover;opening=recoveryDuration();
+    }
+    break;
+   case Phase::Recover:
+    if(opening<=0){phase=Phase::Approach;phaseTime=0;e.cool=0;}
+    break;
   }
  }
  void tick(double dt,Input in){
@@ -130,7 +213,7 @@ struct Game {
   if(freeze>0){freeze-=dt;return;}
   auto decay=[dt](double& v){v=std::max(0.,v-dt);};
   for(double* v:{&swing,&dash,&rollCD,&netCD,&pullCD,&inv,&hurt,&wave})decay(*v);
-  if(tier){duel(dt,in);return;}
+  if(tier){if(guardCycle())guardedDuel(dt,in);else duel(dt,in);return;}
   if(travel>0){
    decay(travel);
    double a=1-travel/duration;
