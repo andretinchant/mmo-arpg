@@ -43,12 +43,15 @@ struct Sessao {uint32_t personagem=0,numero=0;};
 // dentro diz se este personagem ainda está ligado àquela execução.
 struct Resultado {Codigo codigo=Codigo::Ok;uint32_t id=0;bool repetido=false;Estado estado=Estado::Nenhum;bool dentro=false;};
 
+// O que a pessoa via ao pedir. Vai junto do pedido, e só vale se ainda for assim. Os dois contadores só sobem:
+// versao é do grupo e muda com os integrantes e a cada entrada reservada; vinculo é do personagem e muda
+// sempre que ele entra ou sai de grupo, reserva ou incursão.
+struct Momento {uint32_t grupo=0,versao=0,vinculo=0;bool operator==(const Momento&)const=default;};
 struct Convite {uint32_t numero=0,grupo=0,de=0;};
 struct Visto {uint32_t personagem=0;P p;bool ligado=true;};
 struct Vista {
- uint32_t incursao=0,reserva=0,grupo=0; // incursao zero: está na cidade
- uint32_t versao=0;  // do grupo: muda a cada troca de integrantes e a cada entrada reservada. Sozinho, é o vinculo
- uint32_t vinculo=0; // do personagem: muda sempre que ele entra ou sai de grupo, reserva ou incursão, e nunca volta atrás
+ uint32_t incursao=0,reserva=0; // incursao zero: está na cidade
+ Momento quando;
  std::vector<Convite> convites;
  Fase fase=Fase::Reservada;
  bool aberta=false;
@@ -97,19 +100,17 @@ public:
  }
 
  // ---- Grupo
- // Os números de grupo, versao e vinculo são os da vista que a pessoa tinha ao pedir. Voltar ao mesmo grupo, ou a
- // estar sozinho, não devolve os números de antes, então um pedido antigo não serve para a situação nova.
- // grupo zero cria um.
- Codigo convida(Sessao s,uint32_t grupo,uint32_t versao,uint32_t alvo){
+ // Voltar ao mesmo grupo, ou a estar sozinho, não devolve os números de antes. Um pedido feito na situação
+ // anterior não serve para a nova. Convidar sem grupo cria um.
+ Codigo convida(Sessao s,Momento quando,uint32_t alvo){
   Ficha* f=valida(s);
   if(!f)return Codigo::SessaoInvalida;
-  if(grupo!=f->grupo)return Codigo::OutroGrupo;
   const auto a=fichas.find(alvo);
   if(alvo==s.personagem||a==fichas.end()||!a->second.ligado)return Codigo::Invalido;
   if(f->reserva)return Codigo::EmTransferencia;
   if(a->second.grupo)return Codigo::JaTemGrupo;
   if(f->grupo&&grupos.at(f->grupo).lider!=s.personagem)return Codigo::SoLider;
-  if(versao!=versaoDe(*f))return Codigo::ComposicaoMudou;
+  if(const Codigo c=confere(quando,*f);c!=Codigo::Ok)return c;
   if(!f->grupo){
    f->grupo=++ultimo;++f->vinculo;grupos[f->grupo]={s.personagem,1,{s.personagem},{}};
   }
@@ -145,19 +146,18 @@ public:
  }
 
  // ---- Entrada em duas fases
- // Reserva uma execução para a composição que o líder estava vendo: o grupo (zero, sozinho) e a
- // versão da vista. Se ela mudou no caminho, nada é reservado. Um pedido atrasado não abre uma segunda incursão. Ninguém sai da cidade ainda.
- Resultado pedeEntrada(Sessao s,const std::string& chave,uint32_t grupo,uint32_t versao){return operacao(s,chave,{'e',grupo,versao},[&](Ficha& f)->Resultado{
+ // Reserva uma execução para a composição que o líder estava vendo, e só se nada mudou com ele desde então: um
+ // pedido feito durante outra reserva ou incursão não abre uma segunda quando ela acaba. Ninguém sai da cidade ainda.
+ Resultado pedeEntrada(Sessao s,const std::string& chave,Momento quando){return operacao(s,chave,{'e',quando,0},[&](Ficha& f)->Resultado{
   if(f.incursao)return {Codigo::EmIncursao,f.incursao};
   if(f.reserva)return {Codigo::EmTransferencia,f.reserva};
-  if(grupo!=f.grupo)return {Codigo::OutroGrupo};
   std::vector<uint32_t> quem{s.personagem};
   if(f.grupo){
    const Grupo& g=grupos.at(f.grupo);
    if(g.lider!=s.personagem)return {Codigo::SoLider};
    quem=g.membros;
   }
-  if(versao!=versaoDe(f))return {Codigo::ComposicaoMudou};
+  if(const Codigo c=confere(quando,f);c!=Codigo::Ok)return {c};
   for(uint32_t c:quem){
    const Ficha& m=fichas.at(c);
    if(!m.ligado)return {Codigo::MembroAusente};
@@ -219,7 +219,7 @@ public:
   return Codigo::Ok;
  }
  // Volta à cidade, tendo concluído ou não. Concluir não expulsa ninguém: a janela de extração cabe aqui.
- Resultado volta(Sessao s,const std::string& chave,uint32_t id){return operacao(s,chave,{'v',id,0},[&](Ficha& f)->Resultado{
+ Resultado volta(Sessao s,const std::string& chave,uint32_t id){return operacao(s,chave,{'v',{},id},[&](Ficha& f)->Resultado{
   if(!f.incursao)return {Codigo::ForaDaIncursao};
   if(id!=f.incursao)return {Codigo::OutroLugar};
   sai(s.personagem,f);f.p=praca();
@@ -243,7 +243,7 @@ public:
  std::optional<Vista> vista(Sessao s)const{
   const Ficha* f=valida(s);
   if(!f)return std::nullopt;
-  Vista v;v.incursao=f->incursao;v.reserva=f->reserva;v.grupo=f->grupo;v.versao=versaoDe(*f);v.vinculo=f->vinculo;v.eu=f->p;v.marcador=f->marcador;
+  Vista v;v.incursao=f->incursao;v.reserva=f->reserva;v.quando=momento(*f);v.eu=f->p;v.marcador=f->marcador;
   for(const auto& [id,g]:grupos)if(const auto c=g.convites.find(s.personagem);c!=g.convites.end())v.convites.push_back({c->second,id,g.lider});
   if(f->incursao){
    const Incursao& i=incursoes.at(f->incursao);v.fase=i.fase;v.aberta=i.aberta;
@@ -259,7 +259,7 @@ public:
  uint32_t agora()const{return tique;}
 private:
  // O pedido inteiro: qual operação e sobre o quê. A mesma chave com outra intenção é conflito, não repetição.
- struct Intencao {char tipo;uint32_t a,b;bool operator==(const Intencao&)const=default;};
+ struct Intencao {char tipo;Momento quando;uint32_t execucao;bool operator==(const Intencao&)const=default;};
  struct Ficha {
   uint32_t sessao=0,vinculo=0,caiu=0,andou=0,grupo=0,reserva=0,incursao=0;
   bool ligado=false;
@@ -270,7 +270,11 @@ private:
  struct Grupo {uint32_t lider=0,versao=1;std::vector<uint32_t> membros;std::map<uint32_t,uint32_t> convites;}; // convidado: número
  struct Incursao {Fase fase=Fase::Reservada;std::vector<uint32_t> membros;std::set<uint32_t> prontos;bool aberta=false;uint32_t prazo=0;};
 
- uint32_t versaoDe(const Ficha& f)const{return f.grupo?grupos.at(f.grupo).versao:f.vinculo;}
+ Momento momento(const Ficha& f)const{return {f.grupo,f.grupo?grupos.at(f.grupo).versao:0,f.vinculo};}
+ Codigo confere(Momento m,const Ficha& f)const{
+  const Momento agora=momento(f);
+  return m.grupo!=agora.grupo?Codigo::OutroGrupo:m.versao!=agora.versao?Codigo::ComposicaoMudou:m.vinculo!=agora.vinculo?Codigo::VinculoMudou:Codigo::Ok;
+ }
  P praca()const{return {ajuste.cidade/2,ajuste.cidade/2};}
  const Ficha* valida(Sessao s)const{
   const auto i=fichas.find(s.personagem);

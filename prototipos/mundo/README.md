@@ -17,7 +17,7 @@ bash prototipos/mundo/executar.sh tabela   # quantas presenças cada jogador rec
 
 ## Pedidos repetidos e atrasados
 - **Todo pedido diz sobre o que é.** Andar, abrir, concluir, desistir e voltar levam o número da execução, que nunca se repete. Se o personagem já está em outra, o pedido é recusado sem efeito.
-- **Pedidos de grupo e de entrada levam também um número da vista que a pessoa tinha.** `versao` é do grupo: muda quando alguém entra, sai ou quando uma entrada é reservada. `vinculo` é do personagem: muda sempre que ele entra ou sai de grupo, reserva ou incursão. Os dois só sobem. Sair e voltar ao mesmo grupo, ou a estar sozinho, não devolve os números de antes.
+- **Pedidos de grupo e de entrada levam o `Momento` da vista que a pessoa tinha:** grupo, `versao` e `vinculo`. A `versao` é do grupo: muda quando alguém entra, sai ou quando uma entrada é reservada. O `vinculo` é do personagem: muda sempre que ele entra ou sai de grupo, reserva ou incursão. Os dois só sobem. Um pedido novo só vale se o momento ainda for o mesmo. Assim, um pedido feito durante uma reserva ou incursão não abre outra quando ela acaba.
 - **Cada convite tem um número e vale uma vez.** Aceitar leva esse número e o `vinculo`.
 - **Repetir** com a mesma chave e o mesmo pedido devolve o resultado original, sem repetir o efeito, inclusive quando foi uma recusa. A mesma chave com outro pedido é conflito. Para tentar de novo, use outra chave e a vista atual.
 - **O resultado traz o estado de agora.** `estado` diz se a execução está reservada, em curso, concluída, cancelada, vencida ou encerrada, e `dentro` diz se o personagem ainda está ligado a ela.
@@ -36,7 +36,7 @@ bash prototipos/mundo/executar.sh tabela   # quantas presenças cada jogador rec
 | N09 conclusão única | um marcador por integrante | gravação que sobreviva a reinício |
 | N10 volta e nova entrada | volta única, nova incursão começa fechada; volta atrasada não tira da nova | transição de mapa |
 
-Além dos casos, 225 mil pedidos sorteados, com conexões e telas velhas, chaves repetidas e números alheios, não quebraram nenhuma destas regras: um lugar por personagem, grupo até quatro, nada visto de outra incursão e um marcador por conclusão. Setenta e três defeitos colocados de propósito em `mundo.h` foram pegos.
+Além dos casos, 225 mil pedidos sorteados, com conexões e telas velhas, chaves repetidas e números alheios, não quebraram nenhuma destas regras: um lugar por personagem, grupo até quatro, nada visto de outra incursão e um marcador por conclusão. Setenta e quatro defeitos colocados de propósito em `mundo.h` foram pegos.
 
 ## Quanto a cidade pesa
 Presenças que cada jogador recebe por tique, numa praça de 60 m de lado e vista de 18 m:
