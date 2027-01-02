@@ -1,0 +1,37 @@
+.banco .topo{position:static;background:none}
+.banco main{padding-block:3rem 5rem}
+.entrada{margin-top:1rem;font-size:1.3125rem}
+
+.busca{display:none;margin-top:2.5rem}
+.js .busca{display:block}
+.busca label{display:block;font:700 1.5rem/1.1 var(--titulo);margin-bottom:.5rem}
+.busca input{width:100%;font:400 1.375rem/1.3 var(--texto);color:var(--tinta);background:var(--marfim);border:0;border-bottom:4px solid var(--cobre);border-radius:0;padding:.8rem 1rem;appearance:none}
+.filtros{display:flex;flex-wrap:wrap;gap:.35rem .5rem;margin-top:1rem;margin-inline:-.6rem}
+.filtros button,.vazio button{font:400 1.125rem/1 var(--texto);color:inherit;background:none;border:0;border-bottom:2px solid transparent;padding:.75rem .6rem;cursor:pointer}
+.filtros button:hover,.vazio button{border-color:var(--linha)}
+.filtros button[aria-pressed=true]{font-weight:700;border-color:var(--cobre)}
+.contagem{display:none;margin-top:1.75rem;color:var(--marfim-fundo)}
+.js .contagem{display:block}
+.vazio{margin-top:1rem;font-size:1.3125rem}
+.vazio[hidden],.ficha[hidden]{display:none}
+
+.fichas{margin-top:1.25rem}
+.ficha{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:1rem clamp(1.5rem,4vw,4rem);padding-block:2.25rem;border-top:1px solid var(--linha);scroll-margin-top:1rem}
+.ficha:focus{outline:none}
+.ficha:target h2,.ficha:focus h2{color:var(--cobre)}
+.ficha h2{font-size:clamp(2rem,3.4vw,2.75rem)}
+.tipo{color:var(--cobre);font-weight:700}
+.numeros{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr));gap:1.1rem 1.5rem;margin-top:1.5rem}
+.numeros div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+.numeros dt{line-height:1.25;color:var(--marfim-fundo)}
+.numeros dd{font:800 2.125rem/1 var(--estencil);white-space:nowrap}
+.ver{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 1rem;margin-top:1.5rem}
+.ver h3{font:700 1.1875rem/1.5 var(--texto)}
+.ver ul{display:flex;flex-wrap:wrap;gap:0 1.1rem}
+.ver a{display:inline-block;padding-block:.35rem}
+
+@media (max-width:860px){
+  .banco main{padding-top:2rem}
+  .ficha{grid-template-columns:1fr}
+  .numeros{grid-template-columns:repeat(auto-fill,minmax(8rem,1fr))}
+}

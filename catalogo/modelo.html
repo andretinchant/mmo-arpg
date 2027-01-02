@@ -1,0 +1,63 @@
+<!doctype html>
+<!-- Gerado por catalogo/gerar.mjs. Não edite: a página vem de catalogo/modelo.html e das fichas em catalogo/fichas. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title data-t="banco.pagina">Banco de dados • Cais de Âmbar</title>
+<meta name="description" data-t-content="banco.descricao" content="Pesquise criaturas, habilidades, itens e lugares do protótipo, com os números usados no jogo.">
+<meta name="theme-color" content="#0b2126">
+<link rel="icon" href="../imagens/marca.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../estilo.css">
+<link rel="stylesheet" href="banco.css">
+<script src="../js/inicio.js"></script>
+</head>
+<body class="banco">
+<a class="pular" href="#conteudo" data-t="pular">Pular para o conteúdo</a>
+
+<header class="topo">
+  <a class="marca" href="../index.html" data-t="marca">Incursão 01 • Cais de Âmbar</a>
+  <nav aria-label="Páginas" data-t-aria="paginas"><a href="index.html" aria-current="page" data-t="topo.banco">Banco de dados</a></nav>
+  <div class="idiomas" role="group" aria-label="Idioma" data-t-aria="idioma">
+    <button type="button" data-idioma="pt-BR" lang="pt-BR" aria-pressed="true">Português</button>
+    <button type="button" data-idioma="en" lang="en" aria-pressed="false">English</button>
+  </div>
+</header>
+
+<main id="conteudo" tabindex="-1">
+  <div class="miolo">
+    <h1 data-t="banco.titulo">Banco de dados</h1>
+    <p class="entrada" data-t="banco.texto">O que já existe no protótipo, com os mesmos números das regras do jogo. Tudo ainda pode mudar.</p>
+
+    <form class="busca" role="search">
+      <label for="busca" data-t="banco.busca">Pesquisar</label>
+      <input id="busca" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search">
+      <div class="filtros" role="group" aria-label="Filtrar por tipo" data-t-aria="banco.filtro">
+        <button type="button" data-tipo="" aria-pressed="true" data-t="banco.todos">Tudo</button>
+{{filtros}}
+      </div>
+    </form>
+    <p class="contagem" role="status"><span data-contagem>{{total}}</span> <span data-t="banco.contagem">fichas</span></p>
+    <p class="vazio" hidden><span data-t="banco.vazio">Nenhuma ficha com essa busca.</span> <button type="button" data-limpar data-t="banco.limpar">Limpar a busca</button></p>
+
+    <div class="fichas">
+{{fichas}}
+    </div>
+  </div>
+</main>
+
+<footer class="rodape">
+  <div class="miolo">
+    <p><span data-t="banco.versao">Versão das fichas:</span> <span data-versao>{{versao}}</span></p>
+    <p><a href="../index.html" data-t="imprensa.voltar">Voltar ao cais</a></p>
+  </div>
+</footer>
+
+<script src="../js/textos/pt-BR.js"></script>
+<script src="../js/textos/en.js"></script>
+<script src="../js/textos/fichas.js"></script>
+<script src="../js/site.js"></script>
+<script src="banco.js"></script>
+</body>
+</html>

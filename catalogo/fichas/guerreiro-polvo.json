@@ -1,0 +1,29 @@
+{
+  "id": "guerreiro-polvo",
+  "tipo": "criatura",
+  "divulgacao": "previa",
+  "nome": {
+    "pt": "Guerreiro polvo",
+    "en": "Octopus warrior"
+  },
+  "texto": {
+    "pt": "Marca no chão o ponto em que vai bater e não muda mais a mira. Saia do círculo ou acerte antes para interromper.",
+    "en": "Marks the spot it will strike and does not change its aim. Leave the circle, or hit first to interrupt it."
+  },
+  "numeros": {
+    "vida": [
+      60,
+      80
+    ],
+    "dano": 12,
+    "aviso": 0.65,
+    "area": 1.55,
+    "percepcao": 8,
+    "velocidade": 2.35
+  },
+  "ver": [
+    "cais",
+    "passarela",
+    "martelo"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "passarela",
+  "tipo": "lugar",
+  "divulgacao": "previa",
+  "nome": {
+    "pt": "Passarela",
+    "en": "Walkway"
+  },
+  "texto": {
+    "pt": "Passa por cima do cais. É aqui que está o indutor.",
+    "en": "Runs above the docks. The inductor is here."
+  },
+  "numeros": {
+    "altura": 6,
+    "inimigos": 2
+  },
+  "ver": [
+    "indutor",
+    "elevador-leste",
+    "ataque-de-queda",
+    "cais-de-ambar"
+  ]
+}

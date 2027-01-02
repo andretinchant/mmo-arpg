@@ -1,0 +1,24 @@
+{
+  "id": "martelo",
+  "tipo": "habilidade",
+  "divulgacao": "previa",
+  "nome": {
+    "pt": "Martelo",
+    "en": "Hammer"
+  },
+  "texto": {
+    "pt": "O golpe básico. Acerta quem estiver à sua frente e interrompe o ataque de um guerreiro polvo. O guardião não é interrompido.",
+    "en": "The basic strike. It hits whatever is in front of you and interrupts an octopus warrior’s attack. The guardian is not interrupted."
+  },
+  "numeros": {
+    "dano": 25,
+    "alcance": 2.7,
+    "alcance-guardiao": 3.3,
+    "intervalo": 0.38
+  },
+  "ver": [
+    "engenheira",
+    "guerreiro-polvo",
+    "guardiao-da-eclusa"
+  ]
+}
