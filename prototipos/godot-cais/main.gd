@@ -52,6 +52,20 @@ var status := ""
 var threat: Dictionary = {}
 var paused := false
 var run_id := 0
+# Sede e saldo são da guilda local, não do personagem. Nenhuma persistência externa.
+var zone := "guilda"
+var guild_pos := Vector2(0,-3)
+var guild_entry := Vector2(0,6)
+var guild_select := Vector2(-4,0)
+var guild_inventory := Vector2(4,0)
+var guild_bounds := Rect2(-8,-7,16,14)
+var guild_hint := ""
+var guild_status := ""
+var guild_notice := "Prepare a equipe e entre no Cais."
+var completed_runs := 0
+var last_run_loot := {"Comum":0,"Incomum":0,"Raro":0}
+var last_run_events: Array[Dictionary] = []
+var _guild_visual: Node3D
 var _player_travel := 0.0
 var _player_duration := 0.0
 var _player_dest := 0
@@ -87,12 +101,95 @@ func _ready() -> void:
 		_visual = visual_script.new()
 		_visual.game = self
 		add_child(_visual)
+		var guild_script = load("res://guild_visual.gd")
+		if guild_script == null:
+			push_error("Apresentação da sede não encontrada.")
+			get_tree().quit(1)
+			return
+		_guild_visual=guild_script.new()
+		_guild_visual.game=self
+		add_child(_guild_visual)
+		activate_zone()
+	update_guild_hint()
+
+func activate_zone()->void:
+	if is_instance_valid(_visual): _visual.set_zone_active(zone=="cais")
+	if is_instance_valid(_guild_visual): _guild_visual.set_zone_active(zone=="guilda")
+
+func guild_action()->String:
+	if zone!="guilda":return ""
+	if guild_pos.distance_to(guild_select)<1.8:return "select"
+	if guild_pos.distance_to(guild_inventory)<1.8:return "inventory"
+	if guild_pos.distance_to(guild_entry)<1.8:return "enter"
+	return ""
+
+func update_guild_hint()->void:
+	guild_hint={"select":"C • alternar sushiman", "inventory":"E • consultar inventário da guilda",
+		"enter":"E • entrar no Cais de Âmbar"}.get(guild_action(),"WASD • caminhe pela sede")
+	guild_status="Sushiman "+habilidade+" • "+("preservados e danificados." if habilidade=="Experiente" else "somente preservados.")+" Irrecuperáveis não rendem."
+
+func guild_step(dt:float,movement:Vector2,use:bool,choose:bool)->void:
+	if movement.length()>.05: player_dir=movement.normalized()
+	guild_pos+=movement.normalized()*dt*5.7
+	guild_pos.x=clampf(guild_pos.x,guild_bounds.position.x+.3,guild_bounds.end.x-.3)
+	guild_pos.y=clampf(guild_pos.y,guild_bounds.position.y+.3,guild_bounds.end.y-.3)
+	var a:=guild_action()
+	if choose and a=="select":
+		habilidade="Experiente" if habilidade=="Novato" else "Novato"
+		guild_notice="Equipe escolhida: "+habilidade+". Confirme na porta da incursão."
+	if use and a=="inventory":
+		guild_notice="Inventário local: "+str(stock.Comum)+" comuns, "+str(stock.Incomum)+" incomuns, "+str(stock.Raro)+" raros."
+	if use and a=="enter":
+		enter_incursion()
+		return
+	update_guild_hint()
+
+func enter_incursion()->void:
+	if zone!="guilda" or guild_action()!="enter":return
+	_reset_incursion()
+	zone="cais"
+	activate_zone()
+	update_hint()
+
+func _return_guild(reason:String,deposit:bool,completed:bool)->void:
+	if zone!="cais":return
+	release_target()
+	# O mesmo evento confirmado na dungeon é fonte do saldo e do histórico da sede.
+	# Troca de zona é a barreira de entrega; chamadas repetidas não debitam/creditam.
+	last_run_loot={"Comum":0,"Incomum":0,"Raro":0}
+	last_run_events.clear()
+	if deposit:
+		for e in events:
+			stock[e.rarity]+=e.qty
+			last_run_loot[e.rarity]+=e.qty
+			last_run_events.append(e.duplicate(true))
+	if completed: completed_runs+=1
+	stage="closed"
+	threat.clear()
+	if crew_status in ["walking","collecting"]:crew_status="done"
+	remaining=0
+	zone="guilda"
+	guild_pos=Vector2(0,3.0)
+	paused=false
+	guild_notice=reason+" • "+str(last_run_events.size())+" recurso(s) depositado(s)."
+	activate_zone()
+	update_guild_hint()
 
 func make_enemy(id: int, pos: Vector2, floor_id: int, hp: int, boss: bool = false) -> Dictionary:
 	return {"id":id,"pos":pos,"floor":floor_id,"hp":hp,"max_hp":hp,"boss":boss,
 		"phase":"approach","phase_time":.6,"aim":pos,"dir":Vector2.RIGHT,"net":0.0,"hit":0.0}
 
 func reset() -> void:
+	# R é abandono explícito dentro da incursão (como reset de #66, sem depósito).
+	# Na sede, volta ao ponto inicial sem tocar saldo nem seleção.
+	if zone=="cais":
+		_return_guild("Incursão abandonada sem depósito",false,false)
+		return
+	guild_pos=Vector2(0,-3)
+	paused=false
+	update_guild_hint()
+
+func _reset_incursion() -> void:
 	run_id += 1
 	player_pos = EXIT
 	player_floor = 0
@@ -111,7 +208,6 @@ func reset() -> void:
 	crew_status = "waiting"
 	stage = "combat"
 	module = false
-	habilidade = "Novato"
 	remaining = 0
 	corpses.clear()
 	events.clear()
@@ -132,7 +228,6 @@ func reset() -> void:
 	_pull_cd = 0
 	_inv = 0
 	_serial = 0
-	_keys.clear()
 	update_hint()
 
 func valid(p: Vector2, floor_id: int) -> bool:
@@ -165,7 +260,7 @@ func near(point: Vector2) -> bool:
 	return player_pos.distance_to(point)<2.0
 
 func action() -> String:
-	if stage=="closed" or player_hp<=0 or _player_travel>0:
+	if zone!="cais" or stage=="closed" or player_hp<=0 or _player_travel>0:
 		return ""
 	if player_floor!=2 and near(EAST): return "east"
 	if player_floor!=1 and near(WEST):
@@ -351,7 +446,7 @@ func advance_crew(dt:float)->void:
 			_gather=maxf(0,_gather-dt)
 			if _gather<=0:
 				c.state="collected"
-				events.append({"id":c.id,"rarity":c.rarity,"name":"Tentáculo de polvo","qty":1,"at":clock})
+				events.append({"id":c.id,"run":run_id,"rarity":c.rarity,"name":"Tentáculo de polvo","qty":1,"at":clock})
 				confirmed[c.rarity]+=1
 				_crew_target=-1;crew_status="walking"
 		return
@@ -382,28 +477,27 @@ func advance_threat(dt:float)->void:
 		update_enemy(threat,dt,crew_pos,crew_floor,true)
 		if crew_status=="dead": threat.clear()
 
-func close_incursion()->void:
-	if stage not in ["return","extraction"]: return
-	release_target()
-	for e in events: stock[e.rarity]+=e.qty
-	stage="closed"
-	threat.clear()
-	if crew_status in ["walking","collecting"]: crew_status="done"
-	remaining=0
+func close_incursion(reason:String="Retorno da incursão")->void:
+	if zone!="cais" or stage not in ["return","extraction"]:return
+	_return_guild(reason,true,true)
 
 func step(dt:float,movement:Vector2=Vector2.ZERO,attack:bool=false,use:bool=false,choose:bool=false,roll:bool=false,net:bool=false,pull:bool=false)->void:
-	if paused or stage=="closed": return
-	if player_hp<=0:
-		if stage in ["return","extraction"]:close_incursion()
-		else:stage="closed"
-		update_hint();return
+	if paused:return
 	clock+=dt
+	if zone=="guilda":
+		guild_step(dt,movement,use,choose)
+		return
+	if stage=="closed":return
+	if player_hp<=0:
+		if stage in ["return","extraction"]:close_incursion("Derrota durante a extração")
+		else:_return_guild("Derrota antes da extração",false,true)
+		update_hint();return
 	for name in ["_attack_cd","_roll_cd","_roll","_net_cd","_pull_cd","_inv"]:
 		set(name,maxf(0,get(name)-dt))
 	if stage=="extraction":
 		remaining=maxf(0,remaining-dt)
 		if remaining<=0:
-			close_incursion();update_hint();return
+			close_incursion("Janela de extração encerrada");update_hint();return
 		advance_crew(dt);advance_threat(dt)
 	if _player_travel>0:
 		_player_travel=maxf(0,_player_travel-dt)
@@ -422,8 +516,8 @@ func step(dt:float,movement:Vector2=Vector2.ZERO,attack:bool=false,use:bool=fals
 	player_action(attack,net,pull)
 	for e in enemies: update_enemy(e,dt,player_pos,player_floor)
 	if player_hp<=0:
-		if stage in ["return","extraction"]: close_incursion()
-		else: stage="closed"
+		if stage in ["return","extraction"]:close_incursion("Derrota durante a extração")
+		else:_return_guild("Derrota antes da extração",false,true)
 	update_hint()
 
 func update_hint()->void:
@@ -444,7 +538,8 @@ func update_hint()->void:
 				goal=SEAL if player_floor==2 else path_step(player_pos,COIL if player_floor==1 else EXIT,player_floor)
 				status=("Equipe morta" if crew_status=="dead" else "Rota concluída")+" • siga o marcador para retornar com confirmados."
 		"closed":
-			goal=player_pos;status="INCURSÃO ENCERRADA • R reinicia; saldo local preservado."
+			goal=player_pos;status="INCURSÃO ENCERRADA • Retorno à sede."
+
 	hint={"east":"E • elevador leste","west":"E • elevador oeste","locked":"Indutor necessário","module":"E • ativar indutor","drop":"E • salto","dispatch":"C • trocar coletor / E • despachar","finish":"E • retornar"}.get(action(),"")
 
 func pressed(key:Key)->bool:
