@@ -2,7 +2,7 @@
 #include "Mensagem.h"
 
 // Entre o transporte e a autoridade: diz quem é cada ligação e o que ela pode. Não depende da engine.
-// Quem integra só leva bytes, numera as ligações e sorteia os bilhetes e desafios com um gerador seguro.
+// Quem integra só leva bytes e sorteia os bilhetes e desafios com um gerador seguro.
 namespace Porta {
 using namespace Mensagem;
 inline constexpr int MaxFaltas=5;
@@ -19,7 +19,8 @@ struct Saida {
 // Lado da autoridade. Nada do que chega em uma mensagem diz de quem ela é: só a ligação por onde veio.
 class Autoridade {
 public:
- explicit Autoridade(Servidor& s):servidor(s){}
+ // ligacoesGastas existe para testar o limite, como em Servidor.
+ explicit Autoridade(Servidor& s,uint32_t ligacoesGastas=0):servidor(s),ultima(ligacoesGastas){}
 
  // Um bilhete por personagem; registrar de novo troca o anterior. Quem já está dentro continua.
  // Serve até vencer, e não só uma vez: a resposta pode se perder, e a pessoa precisa conseguir voltar.
@@ -31,8 +32,14 @@ public:
  }
  void revoga(uint32_t personagem){bilhetes.erase(personagem);}
 
- // O transporte abriu uma ligação. O número é de quem integra, e zero não vale.
- bool abre(uint32_t ligacao){return ligacao&&ligacoes.try_emplace(ligacao,Ligacao{{},{},tique+PrazoApresentacao,0}).second;}
+ // O transporte abriu uma ligação. O número sai daqui e nunca se repete: é a geração dela. Prenda-o à conexão do
+ // transporte e a tudo o que ela agendar. Assim, trabalho atrasado de uma conexão que acabou chega com um número
+ // que não existe mais, mesmo que o transporte reaproveite o lugar dela. Zero: recusada, acabaram os números.
+ uint32_t abre(){
+  if(ultima==UINT32_MAX)return 0;
+  ligacoes.emplace(++ultima,Ligacao{{},{},tique+PrazoApresentacao,0});
+  return ultima;
+ }
  // O transporte fechou. O fim de uma ligação antiga não mexe na que ficou com o personagem.
  void fechou(uint32_t ligacao){esquece(ligacao);}
 
@@ -86,7 +93,7 @@ private:
   // Repetir a mesma apresentação devolve o mesmo aceite. Mudar de ideia na mesma ligação, não.
   if(l.conexao)return a==l.feita?Saida{aceite(l),false,0,{}}:falta(ligacao,l,{});
   uint32_t personagem=0;
-  for(const auto& [q,c]:bilhetes)if(c.bilhete==a.bilhete&&tique<c.ate)personagem=q;
+  for(const auto& [q,c]:bilhetes)if(c.bilhete==a.bilhete&&q==a.personagem&&tique<c.ate)personagem=q;
   // Os números de sessão podem ter acabado. Por isso a ligação atual só cai depois de haver uma nova.
   const auto nova=personagem?servidor.entra(personagem):std::nullopt;
   if(!nova)return falta(ligacao,l,escreveRecusa());
@@ -110,29 +117,34 @@ private:
  }
  Servidor& servidor;
  uint64_t tique=0;
+ uint32_t ultima;
  std::map<uint32_t,Credencial> bilhetes;
  std::map<uint32_t,Ligacao> ligacoes;
  std::map<uint32_t,uint32_t> quem;
 };
 
-// Lado do cliente, um por conexão. Só acredita em um retrato depois do aceite que responde ao seu desafio.
+// Lado do cliente, um por conexão. Só acredita em um retrato depois do aceite que responde ao seu desafio, para o
+// personagem que ele espera.
 class Visitante {
 public:
- Visitante(const Bilhete& b,uint64_t desafio,int atrasoDeTela):eu{b,desafio},tela(atrasoDeTela){}
+ Visitante(uint32_t personagem,const Bilhete& b,uint64_t desafio,int atrasoDeTela):eu{b,personagem,desafio},tela(atrasoDeTela){}
  Bytes apresenta()const{return escreve(eu);} // pode repetir enquanto não houver aceite
  // Falso quando a mensagem foi ignorada.
  bool chega(const uint8_t* dados,size_t tamanho){
   const auto t=tipo(dados,tamanho);
   if(t==Tipo::Aceite){
    const auto a=leAceite(dados,tamanho);
-   if(!a||aceito||a->desafio!=eu.desafio)return false;
-   aceito=a;return true;
+   // Se o sorteio repetir um desafio, o aceite de uma tentativa anterior pode chegar antes. As sessões só sobem,
+   // então a maior é a atual, e o que veio com a menor é descartado.
+   if(!a||a->desafio!=eu.desafio||a->personagem!=eu.personagem||(aceito&&a->sessao<=aceito->sessao))return false;
+   aceito=a;luta=0;cliente.reset();desfechos.clear();return true;
   }
   if(!aceito)return t==Tipo::Recusa&&tamanho==2&&(recusas++,true);
   if(t==Tipo::Retrato){
    const auto r=leRetrato(dados,tamanho);
-   if(!r||r->sessao!=aceito->sessao||r->instancia<luta)return false;
-   if(r->instancia>luta){luta=r->instancia;cliente.emplace(luta,tela,aceito->sessao);} // uma luta nova, na mesma conexão
+   // Luta zero não existe. Sem esta recusa, o primeiro retrato não criaria o cliente que vai recebê-lo.
+   if(!r||!r->instancia||r->sessao!=aceito->sessao||r->instancia<luta)return false;
+   if(!cliente||r->instancia>luta){luta=r->instancia;cliente.emplace(luta,tela,aceito->sessao);} // uma luta nova, na mesma conexão
    cliente->recebe(*r);return true;
   }
   if(t==Tipo::Desfecho)if(const auto f=leFim(dados,tamanho);f&&f->sessao==aceito->sessao){desfechos[f->desfecho.instancia]=f->desfecho;return true;}

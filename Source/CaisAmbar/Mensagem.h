@@ -14,8 +14,9 @@ enum class Tipo:uint8_t {Comandos=1,Retrato=2,Apresentacao=3,Aceite=4,Recusa=5,D
 
 // Credencial da prova, sorteada por quem integra. Não é login, não é sessão e nunca vai para log.
 using Bilhete=std::array<uint8_t,16>;
-// O cliente se apresenta com o bilhete e um desafio, que ele sorteia a cada conexão. O aceite devolve o desafio.
-struct Apresentacao {Bilhete bilhete{};uint64_t desafio=0;bool operator==(const Apresentacao&)const=default;};
+// O cliente se apresenta com o bilhete, o personagem que espera e um desafio, sorteado a cada conexão. Dizer o
+// personagem não dá direito a ele: quem decide é o bilhete, e a diferença é recusada. O aceite devolve os dois.
+struct Apresentacao {Bilhete bilhete{};uint32_t personagem=0;uint64_t desafio=0;bool operator==(const Apresentacao&)const=default;};
 struct Aceite {uint64_t desafio=0;uint32_t personagem=0,sessao=0;};
 // O desfecho de uma luta, com a sessão a quem foi contado, como no retrato.
 struct Fim {uint32_t sessao=0;Desfecho desfecho;};
@@ -110,18 +111,18 @@ inline std::optional<Tipo> tipo(const uint8_t* dados,size_t tamanho){
  if(tamanho<2||dados[0]!=Versao||dados[1]<uint8_t(Tipo::Comandos)||dados[1]>uint8_t(Tipo::Confirma))return std::nullopt;
  return Tipo(dados[1]);
 }
-inline Bytes escreve(const Apresentacao& a){Escritor e(Tipo::Apresentacao);for(uint8_t x:a.bilhete)e.u8(x);e.u64(a.desafio);return e.b;}
+inline Bytes escreve(const Apresentacao& a){Escritor e(Tipo::Apresentacao);for(uint8_t x:a.bilhete)e.u8(x);e.u32(a.personagem);e.u64(a.desafio);return e.b;}
 inline std::optional<Apresentacao> leApresentacao(const uint8_t* dados,size_t tamanho){
  Leitor l(dados,tamanho,Tipo::Apresentacao);
  Apresentacao a;for(uint8_t& x:a.bilhete)x=l.u8();
- a.desafio=l.u64();l.exige(a.desafio!=0);
+ a.personagem=l.u32();a.desafio=l.u64();l.exige(a.personagem!=0&&a.desafio!=0);
  if(!l.fim())return std::nullopt;
  return a;
 }
 inline Bytes escreve(const Aceite& a){Escritor e(Tipo::Aceite);e.u64(a.desafio);e.u32(a.personagem);e.u32(a.sessao);return e.b;}
 inline std::optional<Aceite> leAceite(const uint8_t* dados,size_t tamanho){
  Leitor l(dados,tamanho,Tipo::Aceite);
- Aceite a;a.desafio=l.u64();a.personagem=l.u32();a.sessao=l.u32();l.exige(a.desafio!=0&&a.sessao!=0);
+ Aceite a;a.desafio=l.u64();a.personagem=l.u32();a.sessao=l.u32();l.exige(a.desafio!=0&&a.personagem!=0&&a.sessao!=0);
  if(!l.fim())return std::nullopt;
  return a;
 }
@@ -129,13 +130,14 @@ inline Bytes escreve(const Fim& f){Escritor e(Tipo::Desfecho);e.u32(f.sessao);e.
 inline std::optional<Fim> leFim(const uint8_t* dados,size_t tamanho){
  Leitor l(dados,tamanho,Tipo::Desfecho);
  Fim f;f.sessao=l.u32();f.desfecho.instancia=l.u32();const uint8_t v=l.u8();l.exige(v<2);f.desfecho.venceu=v;
+ l.exige(f.sessao!=0&&f.desfecho.instancia!=0);
  if(!l.fim())return std::nullopt;
  return f;
 }
 inline Bytes escreveConfirma(uint32_t instancia){Escritor e(Tipo::Confirma);e.u32(instancia);return e.b;}
 inline std::optional<uint32_t> leConfirma(const uint8_t* dados,size_t tamanho){
  Leitor l(dados,tamanho,Tipo::Confirma);
- const uint32_t i=l.u32();
+ const uint32_t i=l.u32();l.exige(i!=0);
  if(!l.fim())return std::nullopt;
  return i;
 }
