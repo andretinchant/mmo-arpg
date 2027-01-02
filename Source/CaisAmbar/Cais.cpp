@@ -633,18 +633,19 @@ void ACaisHUD::DrawHUD(){
  }
  // Cards no HUD, sem dependência de posição/piso/câmera da ocorrência.
  // Mostra por ordem de confirmação, até três simultâneos; fila não perde confirmação.
- if(!S.tier&&LootVisiveis.Num()>0&&!Player->ShowMap){
-  const float CX=W-365*K,CW=345*K,CH=68*K;
-  DrawRect(Ink,CX,189*K,CW,28*K);
-  Label(S.extracao.fase==FaseExtracao::Fechada?TEXT("COLETAS DESTA INCURSÃO • RETORNO"):
-   TEXT("CONFIRMADOS • NÃO DEPOSITADOS"),CX+12*K,195*K,Teal,.80f);
-  if(LootFila.Num()>0)Label(FString::Printf(TEXT("Fila +%d"),LootFila.Num()),CX+CW-37*K,195*K,White,.79f,true);
+ auto DrawLootCards=[&](bool Final){
+  if(S.tier||LootVisiveis.Num()==0||Player->ShowMap)return;
+  const float CX=W-365*K,CW=345*K,CH=68*K,Y=(Final?12.f:189.f)*K;
+  DrawRect(Ink,CX,Y,CW,28*K);
+  Label(Final?TEXT("COLETAS DO RETORNO"):TEXT("CONFIRMADOS • NÃO DEPOSITADOS"),
+   CX+12*K,Y+6*K,Teal,.80f);
+  if(LootFila.Num()>0)Label(FString::Printf(TEXT("Fila +%d"),LootFila.Num()),CX+CW-37*K,Y+6*K,White,.79f,true);
   for(int32 J=0;J<LootVisiveis.Num();++J){
    const auto& Card=LootVisiveis[J];
    if(Card.Indice<0||Card.Indice>=NEventos)continue;
    const auto& Evento=S.extracao.eventos[Card.Indice];
    const auto Cor=CorRaridade(Evento.raridade);
-   const float CY=(222+J*74)*K;
+   const float CY=Y+(33+J*74)*K;
    DrawRect(Cor,CX,CY,CW,CH);
    DrawRect(Ink,CX+2*K,CY+2*K,CW-4*K,CH-4*K);
    DrawRect(FLinearColor(.025f,.05f,.085f,.98f),CX+8*K,CY+8*K,52*K,52*K);
@@ -657,7 +658,8 @@ void ACaisHUD::DrawHUD(){
    DrawRect(FLinearColor(.025f,.075f,.09f,.96f),CX+CW-64*K,CY+13*K,50*K,42*K);
    Label(FString::Printf(TEXT("+%d"),Evento.quantidade),CX+CW-39*K,CY+23*K,Cor,1.28f,true);
   }
- }
+ };
+ if(!S.won&&S.hp>0)DrawLootCards(false);
  auto V=S.goal()-S.p;
  if(!S.tier&&V.len()>2.2&&S.travel<=0){
   float X=W/2+float(V.unit().x)*106*K,Y=H/2-float(V.unit().y)*88*K;
@@ -735,5 +737,9 @@ void ACaisHUD::DrawHUD(){
     static_cast<unsigned long long>(S.estoque.tentaculos),static_cast<unsigned long long>(S.estoque.quantidade(Raridade::Comum)),
     static_cast<unsigned long long>(S.estoque.quantidade(Raridade::Incomum)),static_cast<unsigned long long>(S.estoque.quantidade(Raridade::Raro))),W/2,H/2+72*K,Dim,.86f,true);
   }
+  // A última coleta pode coincidir com o timeout. A fila fica acima do
+  // overlay final em região reservada (até y=261*K), sem encobrir o
+  // resumo central (H/2-52*K >= 308*K) nem os controles inferiores.
+  if(S.extracao.fase==FaseExtracao::Fechada)DrawLootCards(true);
  }
 }
