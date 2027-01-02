@@ -26,16 +26,37 @@ function Start-UE([string[]]$LaunchArgs) {
     $Children.Add($p)
     return $p
 }
-function Assert-Loopback($Server) {
-    if ($Server.HasExited) { throw 'Servidor encerrou.' }
-    # Consultas por PID, sem depender do texto do log ou de -multihome.
-    # Erro de enumeracao falha fechado, nao permite abrir clientes.
-    $udp = @(Get-NetUDPEndpoint -ErrorAction Stop | Where-Object OwningProcess -eq $Server.Id)
-    $tcp = @(Get-NetTCPConnection -ErrorAction Stop | Where-Object { $_.OwningProcess -eq $Server.Id -and $_.State -eq 'Listen' })
+function Assert-Loopback($Process,[int]$ExpectedPort=0) {
+    if ($Process.HasExited) { return $false }
+    # Inspecao apos start, por PID, sem confiar em texto de log.
+    # Erro de enumeracao falha fechado.
+    $udp = @(Get-NetUDPEndpoint -ErrorAction Stop | Where-Object OwningProcess -eq $Process.Id)
+    $tcp = @(Get-NetTCPConnection -ErrorAction Stop | Where-Object OwningProcess -eq $Process.Id)
     $bad = @($udp + $tcp | Where-Object LocalAddress -ne '127.0.0.1')
-    if ($bad.Count -gt 0) { throw 'Endereco de escuta diferente de 127.0.0.1; abortado.' }
-    $game = @($udp | Where-Object { $_.LocalAddress -eq '127.0.0.1' -and $_.LocalPort -eq $Port })
+    if ($bad.Count -gt 0) { throw "PID $($Process.Id): endereco local nao-loopback; abortado." }
+    $external = @($tcp | Where-Object {
+        $_.State -notin @('Listen','Bound') -and $_.RemoteAddress -ne '127.0.0.1'
+    })
+    if ($external.Count -gt 0) { throw "PID $($Process.Id): conexao TCP nao-loopback; abortado." }
+    if ($Process.HasExited) { return $false }
+    if ($ExpectedPort -eq 0) { return $udp.Count -gt 0 }
+    $game = @($udp | Where-Object LocalPort -eq $ExpectedPort)
     return $game.Count -eq 1
+}
+function Wait-LocalEndpoint($Starting,[int]$ExpectedPort=0) {
+    $until = (Get-Date).AddSeconds(60)
+    while ((Get-Date) -lt $until) {
+        # Os processos previamente admitidos continuam sob verificacao.
+        foreach ($prior in $Children) {
+            if ($prior.Id -eq $Starting.Id) { continue }
+            $wanted = if ($prior.Id -eq $server.Id) { $Port } else { 0 }
+            if (!(Assert-Loopback $prior $wanted)) { throw "Bind anterior desapareceu: PID $($prior.Id)." }
+        }
+        if (Assert-Loopback $Starting $ExpectedPort) { return }
+        if ($Starting.HasExited) { throw "PID $($Starting.Id) encerrou antes do bind." }
+        Start-Sleep -Milliseconds 400
+    }
+    throw "PID $($Starting.Id): bind exclusivo nao observado; abortado."
 }
 try {
     & $Build CaisAmbarEditor Win64 Development "-Project=$Project" -WaitMutex
@@ -45,30 +66,49 @@ try {
     if ($occupied.Count -ne 0) { throw 'Porta UDP ocupada; servidor nao iniciado.' }
     $serverLog = Join-Path $Evidence 'server.log'
     $server = Start-UE @("`"$Project`"",$Map,'-server','-nullrhi','-nosound','-unattended','-NoMessaging','-nosteam','-multihome=127.0.0.1',"-port=$Port","-abslog=`"$serverLog`"")
-    $until = (Get-Date).AddSeconds(60)
-    $ready = $false
-    while ((Get-Date) -lt $until) {
-        if (Assert-Loopback $server) { $ready = $true; break }
-        Start-Sleep -Milliseconds 400
-    }
-    if (!$ready) { throw 'Bind exclusivo de loopback nao observado; nenhum cliente iniciado.' }
+    Wait-LocalEndpoint $server $Port
     foreach ($i in 1,2) {
-        if (!(Assert-Loopback $server)) { throw 'Bind mudou; abortado.' }
+        foreach ($prior in $Children) {
+            $wanted = if ($prior.Id -eq $server.Id) { $Port } else { 0 }
+            if (!(Assert-Loopback $prior $wanted)) { throw "Bind mudou: PID $($prior.Id); abortado." }
+        }
         $log = Join-Path $Evidence ("client-$i.log")
         $x = 30 + ($i-1)*800
-        $p = Start-UE @("`"$Project`"","127.0.0.1:$Port",'-game','-windowed','-ResX=780','-ResY=600',"-WinX=$x",'-WinY=40','-NoMessaging','-nosteam',"-abslog=`"$log`"")
-        Write-Host "Cliente $i PID $($p.Id)"
+        $p = Start-UE @("`"$Project`"","127.0.0.1:$Port",'-game','-windowed','-ResX=780','-ResY=600',"-WinX=$x",'-WinY=40','-NoMessaging','-nosteam','-multihome=127.0.0.1',"-abslog=`"$log`"")
+        Wait-LocalEndpoint $p
+        Write-Host "Cliente $i PID $($p.Id); bind local verificado"
     }
     Write-Host "Servidor PID $($server.Id); bind verificado 127.0.0.1:$Port; logs: $Evidence"
     Write-Host 'Feche as janelas dos clientes; o script encerra os processos restantes.'
     while (@($Children | Where-Object { $_.Id -ne $server.Id -and !$_.HasExited }).Count -gt 0) {
-        if (!(Assert-Loopback $server)) { throw 'Bind deixou de ser exclusivo; encerrando.' }
+        if (!(Assert-Loopback $server $Port)) { throw 'Bind deixou de ser exclusivo; encerrando.' }
+        foreach ($client in $Children) {
+            if ($client.Id -eq $server.Id -or $client.HasExited) { continue }
+            if (!(Assert-Loopback $client) -and !$client.HasExited) {
+                throw "Bind do cliente desapareceu: PID $($client.Id)."
+            }
+        }
         Start-Sleep -Milliseconds 400
     }
 }
 finally {
-    # Somente processos iniciados por esta execução, nunca por nome de imagem.
+    # Somente objetos de processo iniciados nesta execucao; nunca por nome
+    # de imagem nem por novo lookup de PID. Confirma encerramento de todos.
+    $cleanupFailures = [System.Collections.Generic.List[int]]::new()
     foreach ($p in $Children) {
-        if (!$p.HasExited) { try { $p.Kill() } catch { Write-Warning 'Verifique o encerramento do PID registrado.' } }
+        try {
+            if (!$p.HasExited) {
+                try { $p.Kill() } catch { if (!$p.HasExited) { throw } }
+            }
+            if (!$p.WaitForExit(10000) -or !$p.HasExited) {
+                throw "Tempo de encerramento excedido"
+            }
+            Write-Host "PID $($p.Id): encerramento confirmado."
+        } catch {
+            $cleanupFailures.Add($p.Id)
+        }
+    }
+    if ($cleanupFailures.Count -gt 0) {
+        throw "Encerramento NAO confirmado dos PIDs desta execucao: $($cleanupFailures -join ', '). Verificar manualmente; nao executar de novo."
     }
 }
