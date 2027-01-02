@@ -40,6 +40,7 @@ private:
  USceneComponent *Levels[3]{},*Lifts[2]{},*Foes[7]{},*Nets[7]{},*Warnings[7]{};
  // Placeholders somente de apresentação da fase pós-chefe; sem colisão.
  USceneComponent *Coletor=nullptr,*DespachoCue=nullptr,*Ameaca=nullptr,*AmeacaCue=nullptr,*PortaEsq=nullptr,*PortaDir=nullptr;
+ TArray<USceneComponent*> RestosRespawn; // visual de ocorrência, sem criar loot
  USceneComponent* Group(USceneComponent* Parent);
  UStaticMeshComponent* Part(USceneComponent* Parent,int Kind,FVector Position,FVector Size,const TCHAR* Hex,FRotator Rot=FRotator::ZeroRotator);
  void BuildPort();
@@ -47,10 +48,17 @@ private:
  void Refresh(float Dt);
 };
 
+// Índice do evento confirmado e horário de entrada no HUD, não uma segunda entrega.
+struct FCaisPickupCard { int32 Indice=0; float Inicio=0; };
+
 UCLASS()
 class ACaisHUD : public AHUD
 {
  GENERATED_BODY()
 public:
  virtual void DrawHUD() override;
+private:
+ int32 LootLidos=0;
+ TArray<int32> LootFila;
+ TArray<FCaisPickupCard> LootVisiveis;
 };

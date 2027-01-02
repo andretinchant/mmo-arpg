@@ -37,7 +37,7 @@ struct Guard {
 };
 struct Input {
  P move{};
- bool use=false,attack=false,roll=false,net=false,pull=false;
+ bool use=false,attack=false,roll=false,net=false,pull=false,trocarColetor=false;
 };
 enum class Action {None,Up,Down,Locked,Take,Jump,Close,Clear,Dispatch};
 // Hipóteses isoladas do ensaio, não regras do mapa nem do futuro combate em rede.
@@ -126,6 +126,10 @@ struct Game {
  bool quedaColetor=false;
  RotaColetor rotaColetor=RotaColetor::Entrada,proximaRotaColetor=RotaColetor::Entrada;
  Guard ameaca{{},2,0,0};
+ std::array<Guard,maxCorposRespawn> corposRespawn{};
+ std::array<RotaColetor,maxCorposRespawn> trechosRespawn{};
+ P posCorpo(int id)const{return id<corposOriginais?enemies[id].p:corposRespawn[id-corposOriginais].p;}
+ int pisoCorpo(int id)const{return id<corposOriginais?enemies[id].floor:corposRespawn[id-corposOriginais].floor;}
  std::array<Guard*,8> alvos(){
   return {&enemies[0],&enemies[1],&enemies[2],&enemies[3],&enemies[4],&enemies[5],&enemies[6],&ameaca};
  }
@@ -181,18 +185,19 @@ struct Game {
    if(posColetor.x>=entradaEquipe.x)rotaColetor=RotaColetor::BaixoLeste;
    return;
   }
-  // Neste piso, coletar somente cadáveres efetivamente derrotados, ainda
-  // não esgotados. A identidade é o slot original, jamais o respawn.
+  // Neste trecho, coletar somente cadáveres efetivamente derrotados e aptos.
+  // Carcaças de respawn não induzem retorno a um trecho já encerrado.
   if(extracao.alvo<0){
    int id=-1;double melhor=1e6;
-   for(int i=0;i<int(enemies.size());++i)if(extracao.elegivel(i)&&enemies[i].floor==pisoColetor){
-    const double d=(enemies[i].p-posColetor).len();
+   for(int i=0;i<maxCorpos;++i)if(extracao.elegivel(i)&&pisoCorpo(i)==pisoColetor
+       &&(i<corposOriginais||trechosRespawn[i-corposOriginais]==rotaColetor)){
+    const double d=(posCorpo(i)-posColetor).len();
     if(d<melhor){id=i;melhor=d;}
    }
    if(id>=0)extracao.reservar(id);
   }
   if(extracao.alvo>=0){
-   if(extracao.coletor==ColetorEstado::EmCaminho&&moverColetor(enemies[extracao.alvo].p,dt))extracao.chegar();
+   if(extracao.coletor==ColetorEstado::EmCaminho&&moverColetor(posCorpo(extracao.alvo),dt))extracao.chegar();
    return;
   }
   // Percorrer a ligação inteira mesmo quando não há corpos naquele piso.
@@ -304,10 +309,15 @@ struct Game {
   return p.x<14?P{16,7}:(p.x<34?P{38,7}:east);
  }
  void strike(Guard& g,int damage,P push){
+  if(g.hp<=0||damage<=0)return;
   g.hp-=damage; if(g.hp<=0)++kills;
   g.hit=.16;g.stun=g.boss()?.09:.28;
   if(!g.boss())g.wind=0;
   move(g.p,push*(g.boss()?.18:1),floor);
+  if(&g==&ameaca&&g.hp<=0){
+   const int id=extracao.derrotaRespawn();
+   if(id>=corposOriginais){corposRespawn[id-corposOriginais]=g;trechosRespawn[id-corposOriginais]=rotaColetor;}
+  }
  }
  // Training encounter: a landed attack costs the guard its opportunity to expose itself.
  void duel(double dt,Input in){
@@ -441,6 +451,7 @@ struct Game {
    }
    return;
   }
+  if(in.trocarColetor&&action()==Action::Dispatch)extracao.trocarHabilidade();
   if(in.use){
    Action a=action();
    if(a==Action::Close){if(extracao.aberta()||extracao.retornando())fecharExtracao();else won=true;return;}
