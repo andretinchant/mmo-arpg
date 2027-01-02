@@ -31,7 +31,7 @@ Login → criação/seleção de personagem (quatro profissões) numa cena de ca
 - UE 5.9 em C++. No Windows, Iniciar.bat chama a compilação. #29 registrou build e abertura reais (Win64 Development, UE 5.9.0); André relatou jogar o trecho, abatendo polvos comuns e o chefe. HUD/controles e captura da #1 ainda pendentes. A simulação independente passou localmente e no GitHub Actions. Arte final não validada.
 - O cais usa três alturas, elevadores, plataforma sobre a rua, aquisição do indutor e ataque de queda. A engenheira tem martelo, drone, rede e atração. Os inimigos da rota ainda usam comportamento anterior.
 - T alterna entre rota e duelo original; G alterna/inicia guarda experimental; 1, 2 e 3 selecionam ritmos e R reinicia. #15 integrou testes sintéticos de limites, #31 integrou a variante G (build e abertura reais em cópia isolada). André jogou e relatou às 21h54 BRT que “melhorou muito e agora tem motivo pra se movimentar”; não é prova de todos os ritmos, métricas, balanceamento ou regra definitiva. O julgamento de diversão pertence a André e aos jogadores.
-- #32 integrou o [laboratório C++20 da sede](../prototipos/sede/README.md): CLI com ferreiro, estação, receita e prova de estado da guilda; não é Unreal nem economia/persistência definitivas. #28 simula rede 1–4 em C++ sem transporte real (PR separado). #14 segue prévia de site sem publicação (PR separado).
+- #32 integrou o [laboratório C++20 da sede](../prototipos/sede/README.md): CLI com ferreiro, estação, receita e prova de estado da guilda; não é Unreal nem economia/persistência definitivas. #28 integrou simulação de rede 1–4 em C++ (4ad4ea4), sem transporte real. #14 é prévia de site sem publicação.
 
 ## Distribuição inicial, sujeita ao estado das issues
 
