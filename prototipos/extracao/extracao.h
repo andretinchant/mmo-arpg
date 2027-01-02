@@ -12,7 +12,7 @@ enum class Especialidade { Sushiman, Minerador, AmbientalDeTeste };
 enum class FaseInstancia { Combate, Extracao, Fechada };
 enum class EstadoRecurso { Latente, Disponivel, EmExtracao, Esgotado };
 enum class EstadoDespacho { Ativo, Extraido, Entregue, Interrompido };
-enum class Codigo { Ok, Negado, ChaveInvalida, Conflito, OutraInstancia, InstanciaAusente,
+enum class Codigo { Ok, Negado, AcaoInvalida, ChaveInvalida, Conflito, OutraInstancia, InstanciaAusente,
                     SemJanela, RecursoAusente, Decorativo, Latente, Reservado, Esgotado,
                     TrabalhadorInvalido, Incompativel, Indisponivel, MortoNestaInstancia,
                     DespachoAusente, Interrompido, NaoExtraido, JaExtraido, JaEntregue,
@@ -20,7 +20,7 @@ enum class Codigo { Ok, Negado, ChaveInvalida, Conflito, OutraInstancia, Instanc
 inline const char* nome(Codigo c){
     switch(c){
     case Codigo::Ok:return "OK";case Codigo::Negado:return "acesso negado";
-    case Codigo::ChaveInvalida:return "chave vazia";case Codigo::Conflito:return "intenção conflitante";
+    case Codigo::AcaoInvalida:return "ação inválida";case Codigo::ChaveInvalida:return "chave vazia";case Codigo::Conflito:return "intenção conflitante";
     case Codigo::OutraInstancia:return "recurso/despacho de outra instância";
     case Codigo::InstanciaAusente:return "instância ausente";case Codigo::SemJanela:return "janela fechada ou ainda não aberta";
     case Codigo::RecursoAusente:return "recurso ausente";case Codigo::Decorativo:return "objeto decorativo, sem recurso";
@@ -158,6 +158,7 @@ class Laboratorio {
             r.estado=EstadoRecurso::EmExtracao;r.reserva=id;t.ocupado=id;
             return {Codigo::Ok,id};
         }
+        if(p.acao!=Acao::Entregar)return {Codigo::AcaoInvalida};
         auto di=e.despachos.find(p.despacho);
         if(di==e.despachos.end())return {Codigo::DespachoAusente};
         auto& d=di->second;
@@ -203,6 +204,8 @@ public:
         auto i=e_.instancias.find(p.instancia);
         if(i==e_.instancias.end())return {Codigo::InstanciaAusente};
         if(i->second.guilda!=*g)return {Codigo::Negado};
+        // Um valor fora do enum não é uma intenção válida; não consulta nem ocupa a chave.
+        if(p.acao!=Acao::Reservar&&p.acao!=Acao::Entregar)return {Codigo::AcaoInvalida};
         if(chave.empty())return {Codigo::ChaveInvalida};
         const auto rg=e_.pedidos.find(*g);
         if(rg!=e_.pedidos.end())if(auto r=rg->second.find(chave);r!=rg->second.end()){
