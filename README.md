@@ -1,9 +1,17 @@
-# Cais de Âmbar • protótipo UE 5.9
-Véspera, 2061. Projeto experimental. Nome comercial em aberto.
+# ARPG de Véspera • projeto MMO | protótipo UE 5.9
+Véspera, 2061. MMORPG de ação em câmera elevada, com referência estrutural em Tree of Savior, arte original e distribuição pretendida na Steam. Nome comercial em aberto. Cais de Âmbar é a primeira incursão; o código atual é um protótipo local, não um MMO funcional. Mapas públicos compartilhados; incursões instanciadas solo ou em grupos de até quatro. Levels seguem lógica de exploração, desbloqueio e retorno.
 
-[Compilar e jogar](LEIA-ME.md) • [Direção e marcos](docs/PLANO.md) • [Trabalho compartilhado](AGENTS.md) • [Website](site/BRIEF.md)
+[Conceito do produto](docs/CONCEITO.md) • [Compilar e jogar](LEIA-ME.md) • [Direção e marcos](docs/PLANO.md) • [Trabalho compartilhado](AGENTS.md) • [Website](site/BRIEF.md)
 
 **T** alterna entre o cais legado e o duelo experimental. **1, 2, 3** iniciam um duelo em cada ritmo. **R** repete e **P** pausa. Trocar de modo reinicia o progresso. O duelo testa um inimigo por vez e ainda não substitui o combate do mapa.
+
+## Loop do produto
+
+Login e criação/seleção de personagem entre quatro profissões; retorno à última cidade-hub compartilhada, com mercado e casa. A casa é a sede da guilda pessoal administrada pelo jogador. Todos os personagens da conta fazem parte dela e compartilham a progressão. Incursões geram recursos e renda para remunerar NPCs recrutados; após o chefe, a janela de extração permite a coleta por NPCs especializados enquanto o jogador os protege de respawns. Se um coletor morrer não retorna àquela instância; escolher quantos trabalhadores remunerados é possível proteger cria um trade-off econômico. O trabalho delegado de estilo idle, a qualidade da equipe e a evolução de forjas, fundições e bancadas da sede melhoram produção, equipamentos, dispositivos e benefícios. As regras econômicas, de contratação e de salários estão em design.
+
+## Jogo, site e catálogo compartilhado
+
+O site incluirá uma enciclopédia do conteúdo do jogo. Jogo e site devem consumir definições publicadas do mesmo catálogo versionado, separadas do estado privado dos jogadores e da operação. As fronteiras e decisões pendentes estão em [Conceito do produto](docs/CONCEITO.md). A prévia de site da #2 continua independente e sem publicação.
 
 ## Coordenação entre André, Codex, Claude Code e Jarvis
 
