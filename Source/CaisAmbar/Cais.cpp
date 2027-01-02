@@ -425,7 +425,7 @@ void ACaisHUD::DrawHUD(){
  Marker(seal,2,S.extracao.aberta()?TEXT("RETORNO"):TEXT("ECLUSA"));
  if(S.extracao.podeDespachar())Marker(S.postoColetor,2,TEXT("COLETA · SUSHIMAN"));
  if(S.extracao.aberta()&&!S.extracao.trabalhando()&&!S.extracao.podeDespachar())
-  Marker(S.corpoDoChefe,2,S.extracao.confirmado?TEXT("CORPO ESGOTADO"):TEXT("TENTÁCULOS DISPONÍVEIS"));
+  Marker(S.corpoDoChefe,2,S.extracao.confirmado?TEXT("CORPO ESGOTADO"):S.extracao.coletor==ColetorEstado::Morto?TEXT("COLETA INTERROMPIDA"):TEXT("TENTÁCULOS DISPONÍVEIS"));
  if(S.routeGuardVisible())Marker(S.enemies[0].p,0,
   !S.routeGuardActive()?TEXT("POLVO PAUSADO"):S.routeGuardProtected()?TEXT("CONCHA FECHADA"):TEXT("POLVO EXPOSTO"));
  DrawRect(Ink,20*K,18*K,353*K,86*K);

@@ -15,7 +15,7 @@ void chefeFixture(Game& g){
  g.enemies.back().hp=25;g.enemies.back().p={8,22};
  g.tick(dt,atacar());assert(g.enemies.back().hp<=0&&g.extracao.aberta()&&!g.won);
  assert(g.extracao.podeDespachar()&&g.estoque.tentaculos==0&&Game::valid(g.postoColetor,2));
- assert((g.postoColetor-seal).len()>2.8);
+ assert(Game::postoDespachoSeguro(g.postoColetor));
 }
 void despachar(Game& g){
  g.p=g.postoColetor;g.freeze=0;
@@ -26,6 +26,30 @@ void retornar(Game& g){
  g.p=seal;g.freeze=0;
  assert(g.action()==Action::Close);
  g.tick(dt,usar());assert(g.won&&g.extracao.fase==FaseExtracao::Fechada);
+}
+void postoSemConflito(){
+ assert(Game::postoDespachoSeguro(Game::postoAlternativo));
+ auto verificar=[](P corpo){
+  Game g;g.startRoute(true,true);g.floor=2;g.height=12;g.enemies.back().hp=0;g.enemies.back().p=corpo;
+  g.abrirExtracao();assert(g.extracao.podeDespachar()&&Game::postoDespachoSeguro(g.postoColetor));
+  // O ponto e qualquer ponto caminhável dentro do seu raio de E não
+  // disparam Down/Close. O E na eclusa permanece acessível separadamente.
+  g.p=g.postoColetor;assert(g.action()==Action::Dispatch);
+  for(P d:{P{1,0},P{-1,0},P{0,1},P{0,-1},P{1,1},P{-1,-1},P{1,-1},P{-1,1}}){
+   const P p=g.postoColetor+d.unit()*(Game::raioInteracao-.01);
+   if(Game::valid(p,2)){g.p=p;assert(g.action()==Action::Dispatch);}
+  }
+  g.p=west;assert(g.action()==Action::Down);g.p=seal;assert(g.action()==Action::Close);
+ };
+ // Regressão reproduzida: o candidato à esquerda do chefe terminava no elevador.
+ verificar({9.4,11.8});
+ for(P corpo:{P{8,25},P{7,11.8},P{.4,10.4},P{15.6,27.6},P{15.5,10.5},P{.5,27.5},P{8,22}})verificar(corpo);
+ int casos=0;
+ for(int x=0;x<=160;++x)for(int y=100;y<=280;++y){
+  P corpo{double(x)/10,double(y)/10};
+  if(Game::valid(corpo,2)){verificar(corpo);++casos;}
+ }
+ std::cout<<"Despacho separado do elevador/eclusa: "<<casos<<" posicoes validas e bordas da interacao OK\n";
 }
 void casos(){
  Game g;g.startRoute(true,true);
@@ -104,6 +128,7 @@ void rotaNova(int fps,bool H){
 }
 }
 int main(){
+ postoSemConflito();
  casos();
  for(int fps:{24,60,144})rotaNova(fps,true);
  rotaNova(60,false);

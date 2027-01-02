@@ -122,14 +122,29 @@ struct Game {
  std::array<Guard*,8> alvos(){
   return {&enemies[0],&enemies[1],&enemies[2],&enemies[3],&enemies[4],&enemies[5],&enemies[6],&ameaca};
  }
+ static constexpr double raioInteracao=2.;
+ static constexpr P postoAlternativo{5,22};
+ static bool postoDespachoSeguro(P candidato){
+  // No piso 2, o elevador oeste e a eclusa competem pela mesma tecla E.
+  // Separar os círculos completos de interação, não apenas seus centros.
+  constexpr double separacao=2*raioInteracao+.1;
+  return valid(candidato,2)&&(candidato-west).len()>separacao&&(candidato-seal).len()>separacao;
+ }
  void abrirExtracao(){
   if(!extracaoHabilitada||tier||won||hp<=0||enemies.back().hp>0||extracao.fase!=FaseExtracao::Inativa)return;
-  corpoDoChefe=enemies.back().p;postoColetor={5,22};
-  // O ponto de despacho fica ao lado do cadáver, nunca sobre a interação de saída.
-  for(P delta:{P{-2.4,0},P{2.4,0},P{0,-2.4},P{0,2.4}}){
-   const P candidato=corpoDoChefe+delta;
-   if(valid(candidato,2)&&(candidato-seal).len()>2.8){postoColetor=candidato;break;}
+  corpoDoChefe=enemies.back().p;
+  // Primeiro tentar um posto próximo ao corpo, inclusive opções diagonais e
+  // distâncias maiores quando ele cair ao lado de um elevador, saída ou borda.
+  postoColetor=postoAlternativo;
+  bool achou=false;
+  for(double distancia:{2.4,3.4,4.8}){
+   for(P dirPosto:{P{-1,0},P{1,0},P{0,-1},P{0,1},P{-1,-1},P{1,-1},P{-1,1},P{1,1}}){
+    const P candidato=corpoDoChefe+dirPosto.unit()*distancia;
+    if(postoDespachoSeguro(candidato)){postoColetor=candidato;achou=true;break;}
+   }
+   if(achou)break;
   }
+  // O fallback fixo também obedece ao mesmo predicado, verificado no teste.
   posColetor=postoColetor;extracao.abrir();
  }
  void fecharExtracao(){
@@ -195,7 +210,7 @@ struct Game {
   if(valid({u.x+d.x,u.y},f))u.x+=d.x;
   if(valid({u.x,u.y+d.y},f))u.y+=d.y;
  }
- bool nearPoint(P u)const{return (p-u).len()<2;}
+ bool nearPoint(P u)const{return (p-u).len()<raioInteracao;}
  Action action()const{
   if(tier||travel>0||won||hp<=0)return Action::None;
   if(floor!=2&&nearPoint(east))return floor?Action::Down:Action::Up;
