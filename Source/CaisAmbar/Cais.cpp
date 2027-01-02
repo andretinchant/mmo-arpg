@@ -19,6 +19,38 @@ namespace {
 FVector Loc(Porto::P P,double H=0){return FVector(P.y*100,P.x*100,H*100);}
 FLinearColor Tint(const TCHAR* Code){return FLinearColor::FromSRGBColor(FColor::FromHex(FString(Code)));}
 constexpr auto Steel=TEXT("36475B"), Dark=TEXT("172336"),Gold=TEXT("FFAB38"),Mint=TEXT("45FFE4"),Ivory=TEXT("FFE3B8"),Red=TEXT("F3442C");
+// Raridade de teste: cor + texto; nenhuma destas cores é condição da carcaça.
+FLinearColor CorRaridade(Porto::Raridade R){
+ switch(R){
+ case Porto::Raridade::Comum:return Tint(TEXT("D3DDE7"));
+ case Porto::Raridade::Incomum:return Tint(TEXT("77E59B"));
+ case Porto::Raridade::Raro:return Tint(TEXT("71AFFF"));
+ }
+ return Tint(TEXT("D3DDE7"));
+}
+const TCHAR* NomeRaridade(Porto::Raridade R){
+ switch(R){
+ case Porto::Raridade::Comum:return TEXT("COMUM");
+ case Porto::Raridade::Incomum:return TEXT("INCOMUM");
+ case Porto::Raridade::Raro:return TEXT("RARO");
+ }
+ return TEXT("TESTE");
+}
+const TCHAR* NomeMaterial(Porto::MaterialExtraido M){
+ switch(M){case Porto::MaterialExtraido::TentaculoPolvo:return TEXT("Tentáculo de polvo");}
+ return TEXT("Recurso de teste");
+}
+const TCHAR* NomeCondicao(Porto::CondicaoCorpo C){
+ switch(C){
+ case Porto::CondicaoCorpo::Preservado:return TEXT("PRESERVADO");
+ case Porto::CondicaoCorpo::Danificado:return TEXT("DANIFICADO");
+ case Porto::CondicaoCorpo::Irrecuperavel:return TEXT("IRRECUPERÁVEL");
+ }
+ return TEXT("CARCAÇA");
+}
+const TCHAR* NomeHabilidade(Porto::HabilidadeColetor H){
+ return H==Porto::HabilidadeColetor::Experiente?TEXT("EXPERIENTE"):TEXT("NOVATO");
+}
 }
 ACaisMode::ACaisMode(){DefaultPawnClass=ACaisPawn::StaticClass();HUDClass=ACaisHUD::StaticClass();}
 ACaisPawn::ACaisPawn(){
@@ -282,6 +314,19 @@ void ACaisPawn::BuildCast(){
   Part(Arm,1,{50,0,30},{97,30,36},TEXT("DD6941"),FRotator(-23,0,0));
   Part(Arm,1,{90,0,17},{37,23,20},Ivory);
  }
+ // Slots visuais fixos, reutilizados só no reset da incursão; uma ameaça removida
+ // ao embarcar não tem slot confirmado e não deixa um corpo fictício.
+ for(int I=0;I<maxCorposRespawn;++I){
+  auto* N=Group(Root);RestosRespawn.Add(N);
+  Part(N,1,{0,0,84},{115,108,133},TEXT("B34732"));
+  for(int J=0;J<8;J++){
+   auto* Arm=Group(N);Arm->SetRelativeRotation(FRotator(0,45.*J,0));
+   Part(Arm,1,{50,0,30},{97,30,36},TEXT("DD6941"),FRotator(-23,0,0));
+   Part(Arm,1,{90,0,17},{37,23,20},Ivory);
+  }
+  N->SetRelativeScale3D(FVector(.68,.68,.17));
+  N->SetVisibility(false,true);
+ }
  AmeacaCue=Group(Root);
  for(int J=0;J<20;J++){
   const double A=J*UE_DOUBLE_PI/10.;
@@ -350,6 +395,14 @@ void ACaisPawn::Refresh(float Dt){
  Ameaca->SetRelativeRotation(FRotator(0,FMath::RadiansToDegrees(std::atan2(MiraColetor.x,MiraColetor.y)),0));
  AmeacaCue->SetVisibility(Aberta&&PisoAmeacaVisivel&&G.ameaca.hp>0&&G.ameaca.wind>0,true);
  AmeacaCue->SetRelativeLocation(Loc(G.ameaca.aim,G.ameaca.floor*6+.15));
+ for(int I=0;I<RestosRespawn.Num();++I){
+  const int Id=corposOriginais+I;
+  const bool Registrado=!G.tier&&G.extracao.corpos[Id]!=CorpoEstado::Latente;
+  const int Piso=Registrado?G.pisoCorpo(Id):0;
+  const bool Visivel=Registrado&&(Piso==0||(Piso==1?Show1:Show2));
+  RestosRespawn[I]->SetVisibility(Visivel,true);
+  if(Registrado)RestosRespawn[I]->SetRelativeLocation(Loc(G.posCorpo(Id),Piso*6+.06));
+ }
  const auto& Enemy=G.enemies[0];
  const bool TrialAlive=G.guardEncounter()&&Enemy.hp>0&&G.hp>0&&!G.won;
  LineCue->SetVisibility(G.lineWarning()&&Enemy.hp>0&&G.hp>0&&!G.won,true);
@@ -389,11 +442,11 @@ void ACaisPawn::Tick(float DeltaSeconds){
  double(Down(EKeys::W)||Down(EKeys::Up))-double(Down(EKeys::S)||Down(EKeys::Down))};
  Cmd.attack=Down(EKeys::LeftMouseButton)||Down(EKeys::J);
  Cmd.use=Tap(EKeys::E);Cmd.roll=Tap(EKeys::SpaceBar);
- Cmd.net=Tap(EKeys::Q);Cmd.pull=Tap(EKeys::F);
+ Cmd.net=Tap(EKeys::Q);Cmd.pull=Tap(EKeys::F);Cmd.trocarColetor=Tap(EKeys::C);
  double Dt=FMath::Min(.1,double(DeltaSeconds));Clock+=float(Dt);
  int Steps=FMath::Max(1,FMath::CeilToInt(Dt*90.));
  for(int I=0;I<Steps;I++){
-  G.tick(Dt/Steps,Cmd);Cmd.use=Cmd.roll=Cmd.net=Cmd.pull=false;
+  G.tick(Dt/Steps,Cmd);Cmd.use=Cmd.roll=Cmd.net=Cmd.pull=Cmd.trocarColetor=false;
  }
  Refresh(DeltaSeconds);
 }
@@ -410,6 +463,29 @@ void ACaisHUD::DrawHUD(){
   auto* Font=GEngine->GetMediumFont();
   if(Center)GetTextSize(Txt,TW,TH,Font,Size*K);
   DrawText(Txt,Color,X-TW*.5f,Y,Font,Size*K);
+ };
+ // Só a leitura do log append-only. A fila visual não credita nem altera ocorrência.
+ // Clock pausa com mapa/pausa; cada cartão visível recebe sua própria janela de 7,5s.
+ const int32 NEventos=static_cast<int32>(S.extracao.eventos.size());
+ if(S.tier||S.extracao.fase==FaseExtracao::Inativa||LootLidos>NEventos){
+  LootLidos=0;LootFila.Reset();LootVisiveis.Reset();
+ }
+ if(!S.tier){
+  for(int32 I=LootLidos;I<NEventos;++I)LootFila.Add(I);
+  LootLidos=NEventos;
+  LootVisiveis.RemoveAll([&](const FCaisPickupCard& Card){
+   return Card.Indice<0||Card.Indice>=NEventos||Player->Clock-Card.Inicio>=7.5f;
+  });
+  while(LootVisiveis.Num()<3&&LootFila.Num()>0){
+   const int32 I=LootFila[0];LootFila.RemoveAt(0);
+   if(I>=0&&I<NEventos)LootVisiveis.Add(FCaisPickupCard{I,Player->Clock});
+  }
+ }
+ // Icone geométrico do tentáculo, independente do mundo/livro de assets.
+ auto TentaculoIcon=[&](float X,float Y,float U,FLinearColor Cor){
+  const FVector2D Curve[]={{-.41,-.04},{-.31,-.31},{-.05,-.41},{.22,-.31},{.27,-.07},{.08,.15},{-.11,.08}};
+  for(int J=0;J<6;++J)DrawLine(X+Curve[J].X*U,Y+Curve[J].Y*U,X+Curve[J+1].X*U,Y+Curve[J+1].Y*U,Cor,.12f*U);
+  for(int J=0;J<5;++J)DrawRect(Tint(Ivory),X+Curve[J].X*U-.026f*U,Y+Curve[J].Y*U+.055f*U,.052f*U,.052f*U);
  };
  for(auto& E:S.enemies)if(E.floor==S.floor&&E.hp>0&&(E.p-S.p).len()<10){
   auto Point=Project(Loc(E.p,E.floor*6+(E.boss()?3.6:2.1)));
@@ -439,26 +515,52 @@ void ACaisHUD::DrawHUD(){
  Marker(east,0,TEXT("ELEVADOR LESTE"));
  Marker(coil,1,S.module?TEXT("SALTO"):TEXT("INDUTOR"));
  Marker(seal,2,S.extracao.aberta()?TEXT("RETORNO"):S.extracao.retornando()?TEXT("CHEFE VENCIDO"):TEXT("ECLUSA"));
- if(S.extracao.retornando())Marker(entradaEquipe,0,TEXT("PORTA DA EQUIPE"));
+ if(S.extracao.retornando()){
+  Marker(entradaEquipe,0,TEXT("PORTA DA EQUIPE"));
+  // Marcador acima do coletor mesmo se o bonde/porta ocultar o visível;
+  // posição continua a da simulação, sem alterar rota, piso ou colisão.
+  if(S.floor==0&&S.travel<=0){
+   const auto Ponto=Project(Loc(S.posColetor,S.alturaColetor+2.1));
+   if(Ponto.X>100*K&&Ponto.X<W-100*K&&Ponto.Y>160*K&&Ponto.Y<H-145*K){
+    DrawRect(Ink,Ponto.X-96*K,Ponto.Y,192*K,24*K);
+    Label(FString(TEXT("SUSHIMAN / "))+NomeHabilidade(S.extracao.habilidade),Ponto.X,Ponto.Y+3*K,Teal,.82f,true);
+   }
+  }
+ }
  if(S.extracao.retornando()||S.extracao.aberta())Marker(retornoFrente,0,TEXT("SAÍDA LOCAL"));
- if(S.extracao.aberta())for(int I=0;I<int(S.enemies.size());++I){
-  const auto& E=S.enemies[I];if(E.hp>0||E.floor!=S.floor||(E.p-S.p).len()>8)continue;
+ // Condição e raridade são informações distintas. Disponível é o estado
+ // técnico da ocorrência; a habilidade e o trecho decidem se a coleta cabe.
+ if(S.extracao.retornando()||S.extracao.aberta())for(int I=0;I<maxCorpos;++I){
   const auto Estado=S.extracao.corpos[I];
-  Marker(E.p,E.floor,Estado==CorpoEstado::Esgotado?TEXT("CORPO ESGOTADO"):
-    Estado==CorpoEstado::Reservado?TEXT("EM COLETA"):S.extracao.coletor==ColetorEstado::Morto?TEXT("COLETA INTERROMPIDA"):TEXT("TENTÁCULO DISPONÍVEL"));
+  if(Estado==CorpoEstado::Latente||S.pisoCorpo(I)!=S.floor||S.travel>0||(S.posCorpo(I)-S.p).len()>8)continue;
+  const auto Cond=S.extracao.condicao[I];const auto Rar=S.extracao.raridade[I];
+  const auto Ponto=Project(Loc(S.posCorpo(I),S.floor*6+.45));
+  // Evita esconder vida, controles e painel de cards nas bordas.
+  if(Ponto.X<106*K||Ponto.X>W-106*K||Ponto.Y<156*K||Ponto.Y>H-151*K)continue;
+  const TCHAR* EstadoTxt=TEXT("AGUARDA COLETA");
+  if(Estado==CorpoEstado::Esgotado)EstadoTxt=TEXT("RECOLHIDO • SEM REPETIR");
+  else if(Estado==CorpoEstado::Reservado)EstadoTxt=TEXT("EM COLETA");
+  else if(Cond==CondicaoCorpo::Irrecuperavel)EstadoTxt=TEXT("NÃO APROVEITÁVEL");
+  else if(Cond==CondicaoCorpo::Danificado&&S.extracao.habilidade==HabilidadeColetor::Novato)EstadoTxt=S.extracao.retornando()?TEXT("REQUER EXPERIENTE"):TEXT("PULADO • REQUER EXPERIENTE");
+  else if(S.extracao.coletor==ColetorEstado::Morto)EstadoTxt=TEXT("PULADO • COLETOR MORTO");
+  else if(I>=corposOriginais&&int(S.trechosRespawn[I-corposOriginais])<int(S.rotaColetor))EstadoTxt=TEXT("PULADO • TRECHO ENCERRADO");
+  else if(S.extracao.coletor==ColetorEstado::Confirmado)EstadoTxt=TEXT("PULADO • ROTA ENCERRADA");
+  DrawRect(Ink,Ponto.X-101*K,Ponto.Y,202*K,40*K);
+  DrawRect(CorRaridade(Rar),Ponto.X-101*K,Ponto.Y,3*K,40*K);
+  Label(FString(NomeCondicao(Cond))+TEXT(" / ")+NomeRaridade(Rar),Ponto.X,Ponto.Y+2*K,CorRaridade(Rar),.77f,true);
+  Label(EstadoTxt,Ponto.X,Ponto.Y+20*K,Cond==CondicaoCorpo::Irrecuperavel?Tint(Red):Dim,.74f,true);
  }
  // Pictograma de tentáculo em curva, ventosas e +1: somente após uma
  // ocorrência real mudar de Reservado para Esgotado; não é item no chão.
- if(S.extracao.aberta()&&S.extracao.feedback>0&&S.extracao.ultimo>=0){
-  const auto& E=S.enemies[S.extracao.ultimo];
-  if(E.floor==S.floor){
-   const auto Pnt=Project(Loc(E.p,E.floor*6+1.55+(.9*(1.8-S.extracao.feedback))));
+ if(S.extracao.aberta()&&S.extracao.feedback>0&&!S.extracao.eventos.empty()){
+  const auto& Evento=S.extracao.eventos.back();
+  const int Id=Evento.corpo;
+  if(Id>=0&&Id<maxCorpos&&S.pisoCorpo(Id)==S.floor){
+   const auto Pnt=Project(Loc(S.posCorpo(Id),S.floor*6+1.55+(.9*(1.8-S.extracao.feedback))));
    if(Pnt.X>50*K&&Pnt.X<W-50*K&&Pnt.Y>160*K&&Pnt.Y<H-150*K){
     DrawRect(Ink,Pnt.X-33*K,Pnt.Y-28*K,68*K,35*K);
-    const FVector2D Curve[]={{-26,-9},{-22,-19},{-14,-22},{-5,-19},{-2,-11},{-8,-5}};
-    for(int J=0;J<5;++J)DrawLine(Pnt.X+Curve[J].X*K,Pnt.Y+Curve[J].Y*K,Pnt.X+Curve[J+1].X*K,Pnt.Y+Curve[J+1].Y*K,Amber,4*K);
-    for(int J=0;J<5;++J)DrawRect(Tint(Ivory),Pnt.X+Curve[J].X*K-1.2*K,Pnt.Y+Curve[J].Y*K-1.2*K,2.4*K,2.4*K);
-    Label(TEXT("+1"),Pnt.X+17*K,Pnt.Y-25*K,Teal,1.05f,true);
+    TentaculoIcon(Pnt.X-14*K,Pnt.Y-11*K,29*K,CorRaridade(Evento.raridade));
+    Label(FString::Printf(TEXT("+%d"),Evento.quantidade),Pnt.X+17*K,Pnt.Y-25*K,Teal,1.05f,true);
    }
   }
  }
@@ -469,8 +571,11 @@ void ACaisHUD::DrawHUD(){
  Label(FString::Printf(TEXT("ENGENHEIRA     %d / 100      +%d m"),S.hp,S.floor*6),36*K,55*K,White);
  DrawRect(Tint(Steel),36*K,82*K,313*K,8*K);DrawRect(Teal,36*K,82*K,313*K*S.hp/100,8*K);
  if(!S.tier&&S.estoque.tentaculos>0){
-  DrawRect(Ink,20*K,109*K,353*K,27*K);
-  Label(FString::Printf(TEXT("GUILDA LOCAL: %llu tentáculo(s) de teste"),static_cast<unsigned long long>(S.estoque.tentaculos)),36*K,113*K,Teal,.86f);
+  DrawRect(Ink,20*K,109*K,353*K,45*K);
+  Label(FString::Printf(TEXT("GUILDA LOCAL • %llu tentáculo(s) de teste"),static_cast<unsigned long long>(S.estoque.tentaculos)),36*K,113*K,Teal,.86f);
+  Label(FString::Printf(TEXT("Comum %llu"),static_cast<unsigned long long>(S.estoque.quantidade(Raridade::Comum))),36*K,134*K,CorRaridade(Raridade::Comum),.77f);
+  Label(FString::Printf(TEXT("Incomum %llu"),static_cast<unsigned long long>(S.estoque.quantidade(Raridade::Incomum))),143*K,134*K,CorRaridade(Raridade::Incomum),.77f);
+  Label(FString::Printf(TEXT("Raro %llu"),static_cast<unsigned long long>(S.estoque.quantidade(Raridade::Raro))),260*K,134*K,CorRaridade(Raridade::Raro),.77f);
  }
  FString Task;
  if(S.floor==2)Task=S.enemies.back().hp>0?TEXT("Derrote o guardião. Evite o círculo vermelho."):TEXT("Sele a eclusa ao norte.");
@@ -508,18 +613,53 @@ void ACaisHUD::DrawHUD(){
   Label(FString::Printf(TEXT("ENCONTRO %.1f s / %d evitados / %d bloqueios"),S.timer,S.avoided,S.blocks),W-475*K,95*K,Dim,.86f);
  }
  if(S.extracao.retornando()){
-  DrawRect(Ink,W-493*K,91*K,473*K,50*K);
-  Label(TEXT("EQUIPE AGUARDANDO FORA · SEM CRONÔMETRO"),W-475*K,95*K,Amber,.9f);
-  Label(S.floor==2?TEXT("Desça pelo elevador OESTE (E)."):TEXT("Porta turquesa no fronte; E para abrir."),W-475*K,117*K,White,.9f);
+  DrawRect(Ink,W-493*K,91*K,473*K,92*K);
+  Label(TEXT("EQUIPE AGUARDANDO FORA • SEM CRONÔMETRO"),W-475*K,95*K,Amber,.9f);
+  Label(S.floor==2?TEXT("Desça pelo elevador OESTE (E)."):TEXT("Porta turquesa no fronte."),W-475*K,117*K,White,.9f);
+  Label(FString(TEXT("SUSHIMAN "))+NomeHabilidade(S.extracao.habilidade)+TEXT(" (TESTE)"),W-475*K,139*K,Teal,.9f);
+  Label(S.extracao.habilidade==HabilidadeColetor::Novato?
+   TEXT("Só preservados; C troca na porta • E despacha."):
+   TEXT("Preservados e danificados; C troca • E despacha."),W-475*K,161*K,Dim,.84f);
  }
  if(S.extracao.aberta()){
-  DrawRect(Ink,W-493*K,91*K,473*K,66*K);
+  DrawRect(Ink,W-493*K,91*K,473*K,92*K);
   Label(FString::Printf(TEXT("EXTRAÇÃO TESTE  %.1f s  /  %d tentáculo(s) confirmado(s)"),S.extracao.restante,S.extracao.confirmados),W-475*K,94*K,Amber,.9f);
   DrawRect(Tint(Steel),W-475*K,119*K,425*K,7*K);
   DrawRect(Amber,W-475*K,119*K,425*K*FMath::Clamp(S.extracao.restante/FMath::Max(.001,S.extracao.config.janela),0.,1.),7*K);
   if(S.extracao.trabalhando())Label(FString::Printf(TEXT("Vida %d/%d  /  piso +%d m  /  coleta %.1f s"),S.extracao.vida,S.extracao.config.vidaColetor,S.pisoColetor*6,S.extracao.coletaRestante),W-475*K,132*K,White,.87f);
   else Label(S.extracao.coletor==ColetorEstado::Morto?TEXT("Sem reentrada. Retorno mantém confirmados."):TEXT("Rota concluída. E na saída liquida confirmados."),W-475*K,132*K,White,.87f);
+  Label(FString::Printf(TEXT("%s  •  Carcaças de respawn %d/%d (limite teste)"),
+   NomeHabilidade(S.extracao.habilidade),S.extracao.respawnsRegistrados,S.extracao.limiteCarcacas()),W-475*K,157*K,Dim,.82f);
  }
+ // Cards no HUD, sem dependência de posição/piso/câmera da ocorrência.
+ // Mostra por ordem de confirmação, até três simultâneos; fila não perde confirmação.
+ auto DrawLootCards=[&](bool Final){
+  if(S.tier||LootVisiveis.Num()==0||Player->ShowMap)return;
+  const float CX=W-365*K,CW=345*K,CH=68*K,Y=(Final?12.f:189.f)*K;
+  DrawRect(Ink,CX,Y,CW,28*K);
+  Label(Final?TEXT("COLETAS DO RETORNO"):TEXT("CONFIRMADOS • NÃO DEPOSITADOS"),
+   CX+12*K,Y+6*K,Teal,.80f);
+  if(LootFila.Num()>0)Label(FString::Printf(TEXT("Fila +%d"),LootFila.Num()),CX+CW-37*K,Y+6*K,White,.79f,true);
+  for(int32 J=0;J<LootVisiveis.Num();++J){
+   const auto& Card=LootVisiveis[J];
+   if(Card.Indice<0||Card.Indice>=NEventos)continue;
+   const auto& Evento=S.extracao.eventos[Card.Indice];
+   const auto Cor=CorRaridade(Evento.raridade);
+   const float CY=Y+(33+J*74)*K;
+   DrawRect(Cor,CX,CY,CW,CH);
+   DrawRect(Ink,CX+2*K,CY+2*K,CW-4*K,CH-4*K);
+   DrawRect(FLinearColor(.025f,.05f,.085f,.98f),CX+8*K,CY+8*K,52*K,52*K);
+   TentaculoIcon(CX+34*K,CY+35*K,51*K,Cor);
+   Label(NomeRaridade(Evento.raridade),CX+70*K,CY+6*K,Cor,.81f);
+   Label(NomeMaterial(Evento.material),CX+70*K,CY+24*K,White,1.02f);
+   const TCHAR* Origem=Evento.corpo>=corposOriginais?TEXT("Respawn abatido"):
+    (Evento.corpo>=0&&S.enemies[Evento.corpo].boss()?TEXT("Guardião abatido"):TEXT("Corpo abatido"));
+   Label(Origem,CX+70*K,CY+46*K,Dim,.79f);
+   DrawRect(FLinearColor(.025f,.075f,.09f,.96f),CX+CW-64*K,CY+13*K,50*K,42*K);
+   Label(FString::Printf(TEXT("+%d"),Evento.quantidade),CX+CW-39*K,CY+23*K,Cor,1.28f,true);
+  }
+ };
+ if(!S.won&&S.hp>0)DrawLootCards(false);
  auto V=S.goal()-S.p;
  if(!S.tier&&V.len()>2.2&&S.travel<=0){
   float X=W/2+float(V.unit().x)*106*K,Y=H/2-float(V.unit().y)*88*K;
@@ -534,7 +674,7 @@ void ACaisHUD::DrawHUD(){
  case Action::Jump:Hint=TEXT("E   /   Ataque de queda  •  6 m");break;
  case Action::Locked:Hint=TEXT("Requer módulo da passarela leste");break;
  case Action::Close:Hint=S.extracao.aberta()?FString::Printf(TEXT("E  /  Retornar com %d confirmado(s)"),S.extracao.confirmados):S.extracao.retornando()?TEXT("E  /  Sair sem chamar a equipe"):TEXT("E   /   Encerrar a incursão");break;
- case Action::Dispatch:Hint=TEXT("E  /  Abrir porta e chamar sushiman");break;
+ case Action::Dispatch:Hint=TEXT("C  /  Trocar coletor     E  /  Despachar");break;
  case Action::Clear:Hint=TEXT("Guardião em combate");break;
  default:break;
  }
@@ -562,7 +702,9 @@ void ACaisHUD::DrawHUD(){
  DrawRect(Ink,0,H-78*K,W,78*K);
  auto Cool=[](double T)->FString{return T>0?FString::Printf(TEXT(" %.1fs"),T):FString(TEXT(" OK"));};
  Label(FString(TEXT("WASD  Mover     J / Clique  Martelo     Espaço  Esquiva"))+Cool(S.rollCD)+TEXT("     Q  Rede do drone")+Cool(S.netCD)+(S.module?FString(TEXT("     F  Puxar rede"))+Cool(S.pullCD):FString(TEXT("     F  Bloqueado"))),W/2,H-65*K,White,1.f,true);
- Label(S.tier?TEXT("1 / 2 / 3 Ritmo    G Guarda / Original    T Cais    R Repetir    P Pausa"):TEXT("E Interagir   M Mapa   T Duelo   G Guarda   H Alternar rota (reinicia)   P Pausa   R Reiniciar"),W/2,H-35*K,Dim,.97f,true);
+ Label(S.tier?TEXT("1 / 2 / 3 Ritmo    G Guarda / Original    T Cais    R Repetir    P Pausa"):
+  S.extracao.retornando()?TEXT("E Interagir   C Coletor (porta)   M Mapa   T Duelo   G Guarda   H Rota (reinicia)   P Pausa   R Reiniciar"):
+  TEXT("E Interagir   M Mapa   T Duelo   G Guarda   H Alternar rota (reinicia)   P Pausa   R Reiniciar"),W/2,H-35*K,Dim,.92f,true);
  if(Player->ShowMap){
   DrawRect(Ink,0,0,W,H);
   Label(TEXT("CAIS DE ÂMBAR    /    M para voltar"),W/2,H/2-245*K,Amber,1.5f,true);
@@ -588,7 +730,16 @@ void ACaisHUD::DrawHUD(){
   Label(S.won?(S.tier?TEXT("DUELO VENCIDO"):TEXT("INCURSÃO ENCERRADA")):S.hp<=0?TEXT("SINAL PERDIDO"):TEXT("PAUSA"),W/2,H/2-52*K,Amber,2.f,true);
   if(S.tier)Label(FString::Printf(TEXT("%.1f s   /   %d ataques   /   %d evitados   /   %d bloqueios"),S.timer,S.attempts,S.avoided,S.blocks),W/2,H/2+56*K,Teal,1.f,true);
   Label(S.won||S.hp<=0?FString::Printf(TEXT("%d inimigos abatidos     /     R para reiniciar"),S.kills):FString(TEXT("P para continuar")),W/2,H/2+23*K,White,1.25f,true);
-  if(!S.tier&&S.extracao.fase==FaseExtracao::Fechada)
-   Label(FString::Printf(TEXT("Retorno: +%d tentáculo (teste)   /   Saldo local da guilda: %llu"),S.extracao.entregues,static_cast<unsigned long long>(S.estoque.tentaculos)),W/2,H/2+54*K,Teal,1.f,true);
+  if(!S.tier&&S.extracao.fase==FaseExtracao::Fechada){
+   Label(FString::Printf(TEXT("Retorno: +%d confirmado(s)  •  Comum +%d   Incomum +%d   Raro +%d"),
+    S.extracao.entregues,S.extracao.quantidade(Raridade::Comum),S.extracao.quantidade(Raridade::Incomum),S.extracao.quantidade(Raridade::Raro)),W/2,H/2+49*K,Teal,.95f,true);
+   Label(FString::Printf(TEXT("Saldo local de teste: %llu  •  Comum %llu   Incomum %llu   Raro %llu"),
+    static_cast<unsigned long long>(S.estoque.tentaculos),static_cast<unsigned long long>(S.estoque.quantidade(Raridade::Comum)),
+    static_cast<unsigned long long>(S.estoque.quantidade(Raridade::Incomum)),static_cast<unsigned long long>(S.estoque.quantidade(Raridade::Raro))),W/2,H/2+72*K,Dim,.86f,true);
+  }
+  // A última coleta pode coincidir com o timeout. A fila fica acima do
+  // overlay final em região reservada (até y=261*K), sem encobrir o
+  // resumo central (H/2-52*K >= 308*K) nem os controles inferiores.
+  if(S.extracao.fase==FaseExtracao::Fechada)DrawLootCards(true);
  }
 }
