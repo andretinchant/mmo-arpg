@@ -152,11 +152,11 @@ public:
   return atual(c)&&o!=onde.end()&&o->second==p.instancia&&instancias.at(o->second).recebe(c.personagem,p);
  }
  // Chamar quando uma conexão nova do personagem foi validada. A anterior deixa de valer na hora, para tudo.
- // O número separa o velho do novo. Não é segredo e não prova quem é o jogador.
+ // O número separa o velho do novo e nunca se repete neste servidor, nem entre personagens. Não é segredo e não prova quem é o jogador.
  Conexao entra(uint32_t personagem){
   const auto o=onde.find(personagem);
   if(o!=onde.end())instancias.at(o->second).volta(personagem);
-  return {personagem,++sessoes[personagem]};
+  return {personagem,sessoes[personagem]=++ultimaSessao};
  }
  bool atual(Conexao c)const{const auto s=sessoes.find(c.personagem);return c.sessao==(s==sessoes.end()?0:s->second);}
  // O retrato sai da luta em que o personagem está: quem pede não escolhe a instância.
@@ -192,7 +192,7 @@ public:
  }
  const Instancia* instancia(uint32_t id)const{const auto i=instancias.find(id);return i==instancias.end()?nullptr:&i->second;}
 private:
- uint32_t ultima=0;
+ uint32_t ultima=0,ultimaSessao=0;
  std::map<uint32_t,Instancia> instancias;
  std::map<uint32_t,uint32_t> onde,sessoes;
  std::map<uint32_t,std::map<uint32_t,Desfecho>> desfechos;

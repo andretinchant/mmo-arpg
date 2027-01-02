@@ -12,7 +12,17 @@ O cliente da #26 recomeçava a contar os comandos do 1, e a autoridade ignora n�
 4. Crie `Cliente(instancia, tela, sessao)` e entregue o retrato. Até recebê-lo, o cliente não envia comandos. Ele descarta retratos feitos para outra sessão.
 5. Ao encerrar uma luta terminada, cada integrante ganha um `Desfecho`, mesmo que tenha caído. Ele fica em `pendentes` até a conexão atual chamar `confirma`, que só devolve verdadeiro uma vez. A confirmação atrasada de uma conexão antiga não gasta o resultado.
 
-O número da sessão separa a conexão velha da nova. Ele é previsível, não é segredo e **não prova quem é o jogador**: isso continua sendo da conexão validada. Usar só o personagem, sem sessão, vale apenas para quem nunca chamou `entra`.
+O número da sessão separa a conexão velha da nova e não se repete no mesmo servidor, nem entre personagens: o retrato de um, entregue por engano a outro, é ignorado. Ele é previsível, não é segredo e **não prova quem é o jogador**: isso continua sendo da conexão validada. Usar só o personagem, sem sessão, vale apenas para quem nunca chamou `entra`.
+
+## As mensagens em bytes
+`Source/CaisAmbar/Mensagem.h` escreve e lê `Pacote` e `Retrato` (issue #57). Mande `escreve(...)` e, na chegada, use só o que `lePacote` ou `leRetrato` devolver.
+
+- A mensagem vale inteira ou é recusada: cortada, com sobra, de outra versão ou tipo, com quantidade acima do limite, com bit desconhecido ou com número não finito.
+- Ler não é autorizar. Um pacote bem formado ainda passa por `Servidor::recebe`, com a `Conexao` guardada pela autoridade. Nenhuma mensagem do cliente tem campo de personagem ou sessão.
+- Os números vão sem perda, para a previsão do cliente bater com a autoridade. Compactar fica para depois, se a medição real pedir.
+- Mudou um campo, mude `Versao`.
+
+Tamanho medido a 60 envios por segundo, sem contar o que o transporte acrescenta: pacote de até 307 bytes e retrato de 216 (sozinho) a 372 bytes (quatro pessoas). Por pessoa, com 10% de perda, sobem perto de 15 kB/s e descem de 11 a 20 kB/s.
 
 ## O que foi medido
 - 419 quedas simuladas em instantes diferentes, com atraso de até 9 tiques por sentido e perda de até 20%: o herói voltou a obedecer em no máximo 25 tiques (0,4 s), e cliente e autoridade terminaram iguais.
