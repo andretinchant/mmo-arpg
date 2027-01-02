@@ -14,6 +14,8 @@ var ui_keys: Label
 var cam: Camera3D
 var target_ring: Node3D
 var ui_title: Label
+var hud_layer: CanvasLayer
+var zone_active := true
 var ui_hint: Label
 var ui_stats: Label
 var ui_results: Label
@@ -378,8 +380,17 @@ func _build_actor(info: Dictionary) -> Node3D:
 func _rarity_color(rarity: String) -> Color:
 	return {"Comum":Color("#c7d0d0"),"Incomum":Color("#6dd58b"),"Raro":Color("#62b6ff")}.get(rarity,IVORY)
 
+func set_zone_active(active:bool)->void:
+	zone_active=active
+	visible=active
+	if is_instance_valid(hud_layer):hud_layer.visible=active
+	if active and is_instance_valid(cam):
+		cam.current=true
+		last_floor=-1
+	set_process(active)
+
 func _process(dt: float) -> void:
-	if not nodes_ready or not is_instance_valid(game):
+	if not zone_active or not nodes_ready or not is_instance_valid(game):
 		return
 	clock += dt
 	var pf: int=game.player_floor
@@ -500,6 +511,7 @@ func _hud_label(parent: Control, size_value: int, color: Color) -> Label:
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
+	hud_layer=layer
 	add_child(layer)
 	var root := Control.new()
 	layer.add_child(root)
@@ -558,7 +570,7 @@ func _build_hud() -> void:
 
 func _update_hud() -> void:
 	var stage: String=game.stage
-	ui_keys.text="WASD / setas Movimento  •  J / clique Ataque  •  E Interagir  •  Espaço / Q / F Habilidades  •  R Reiniciar  •  P Pausa"
+	ui_keys.text="WASD / setas Movimento  •  J / clique Ataque  •  E Interagir  •  Espaço / Q / F Habilidades  •  R Abandonar sem depósito  •  P Pausa"
 	if stage=="return": ui_keys.text+="  •  C troca coletor na porta"
 	var status_name: String={"combat":"INCURSÃO","return":"RETORNO","extraction":"EXTRAÇÃO PROTEGIDA","closed":"ENCERRADA"}.get(stage,stage)
 	ui_title.text="CAIS DE ÂMBAR  /  %s  •  ANDAR %d%s"%[status_name,game.player_floor+1,"  |  PAUSA" if game.paused else ""]

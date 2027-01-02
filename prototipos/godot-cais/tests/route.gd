@@ -40,18 +40,39 @@ func fight(e:Dictionary)->bool:
 		elif diff.length()>2.2:move=diff
 		frame(move)
 	return check(false,"duelo falhou: "+str(e)+" jogador HP "+str(g.player_hp))
+func guild_go(target:Vector2)->bool:
+	for i in 90*10:
+		if g.zone!="guilda":return false
+		if g.guild_pos.distance_to(target)<.18:return true
+		frame(target-g.guild_pos,false)
+	return check(false,"caminhada na sede falhou")
+
+func enter_from_guild(experiente:bool)->bool:
+	if not check(g.zone=="guilda","esperava sede"):return false
+	var before:Dictionary=g.stock.duplicate()
+	var old_id:int=g.run_id
+	if not guild_go(g.guild_select):return false
+	if g.habilidade!=("Experiente" if experiente else "Novato"):
+		frame(Vector2.ZERO,false,false,true)
+	if not check(g.habilidade==("Experiente" if experiente else "Novato"),"escolha na sede"):return false
+	if not guild_go(g.guild_entry):return false
+	frame(Vector2.ZERO,false,true)
+	return check(g.zone=="cais" and g.run_id==old_id+1 and g.stage=="combat" and g.events.is_empty() and g.corpses.is_empty() and g.stock==before and g.respawn_count==0,"entrada/reentrada")
+
 func route(experiente:bool)->bool:
-	g.reset()
+	if not enter_from_guild(experiente):return false
 	if not go(Vector2(8,7)):return false
 	if not fight(g.enemies[0]):return false
 	if not go(Vector2(41,7)) or not go(g.east) or not use("east"):return false
 	if not go(Vector2(41,23)) or not go(Vector2(23.5,23)) or not go(g.coil) or not use("module") or not use("drop"):return false
 	if not go(Vector2(7,7)) or not go(g.west) or not use("west"):return false
 	if not go(Vector2(8,19)) or not fight(g.enemies[6]):return false
-	if not check(g.stage=="return" and g.remaining==0,"chefe/retorno sem relógio"):return false
+	if not check(g.zone=="cais" and g.stage=="return" and g.remaining==0,"chefe/retorno sem teleporte ou relógio"):return false
 	if not go(g.west) or not use("west") or not go(g.entry):return false
-	if experiente:frame(Vector2.ZERO,false,false,true)
-	if not check(g.habilidade==("Experiente" if experiente else "Novato"),"escolha na porta"):return false
+	if not check(g.habilidade==("Experiente" if experiente else "Novato"),"escolha persistiu da sede"):return false
+	frame(Vector2.ZERO,false,false,true)
+	frame(Vector2.ZERO,false,false,true)
+	if not check(g.habilidade==("Experiente" if experiente else "Novato"),"troca C na porta preservada"):return false
 	if not use("dispatch"):return false
 	var floors:={0:true}
 	var ids:={}
@@ -88,6 +109,7 @@ func route(experiente:bool)->bool:
 			if not check(travel>0,"troca de piso sem viagem"):return false
 			floors[g.crew_floor]=true
 		for e in g.events:
+			if not check(e.run==g.run_id,"ocorrência de ciclo errado"):return false
 			ids[e.id]=true
 		if not check(ids.size()==g.events.size(),"evento duplicado"):return false
 	if not check(g.crew_status=="done" and floors.size()==3,"equipe não concluiu: "+g.crew_status+" piso "+str(g.crew_floor)+" hp "+str(g.crew_hp)+" tempo "+str(g.remaining)):return false
@@ -101,10 +123,15 @@ func route(experiente:bool)->bool:
 		if not go(g.west) or not use("west"):return false
 	elif g.player_floor==1:
 		if not go(g.coil) or not use("drop") or not go(g.west) or not use("west"):return false
+	var count:int=g.completed_runs
 	if not go(g.seal) or not use("finish"):return false
+	if not check(g.zone=="guilda" and g.completed_runs==count+1 and g.last_run_events.size()==qty,"retorno à sede/histórico"):return false
+	if not guild_go(g.guild_inventory):return false
+	frame(Vector2.ZERO,false,true)
+	if not check("Inventário local" in g.guild_notice,"consulta estoque na sede"):return false
 	var sum:=0
 	for rarity in g.confirmed:
-		if not check(g.stock[rarity]-old[rarity]==g.confirmed[rarity],"estoque divergente por raridade"):return false
+		if not check(g.stock[rarity]-old[rarity]==g.confirmed[rarity] and g.last_run_loot[rarity]==g.confirmed[rarity],"estoque divergente por raridade"):return false
 		sum+=g.stock[rarity]-old[rarity]
 	var settled:Dictionary=g.stock.duplicate()
 	g.close_incursion()
@@ -112,7 +139,7 @@ func route(experiente:bool)->bool:
 	print("ROTA GODOT ",g.habilidade,": ",qty," eventos; ",g.respawn_count," carcaças respawn; pisos ",floors.keys(),"; saldo ",g.stock)
 	return true
 func checks()->void:
-	g.reset()
+	check(enter_from_guild(false),"entrada fixture")
 	# Casos dirigidos da mesma cena e mecânica (sem alegar percurso humano).
 	g.stage="return";g.player_pos=g.entry
 	frame(Vector2.ZERO,false,false,true)
@@ -135,9 +162,9 @@ func checks()->void:
 		g.damage(e,40)
 	check(g.respawn_count==g.respawn_limit and g.corpses.size()==g.respawn_limit,"orçamento respawn")
 	g.remaining=.01;g.step(.02)
-	check(g.stage=="closed" and g.events.is_empty(),"timeout sem coleta")
+	check(g.zone=="guilda" and g.stage=="closed" and g.events.is_empty() and g.last_run_events.is_empty(),"timeout sem coleta")
 	# Coleta confirmada antes da morte é recuperável, a reserva posterior não.
-	g.reset()
+	check(enter_from_guild(true),"reentrada fixture")
 	var original:Dictionary=g.enemies[0]
 	original.hp=0
 	g.add_corpse(original,"Preservado","Comum",false)
@@ -170,10 +197,43 @@ func checks()->void:
 		check(g.goal==exit,"marcador deve orientar saída após morte")
 	g.player_floor=0;g.player_pos=g.exit_point
 	frame(Vector2.ZERO,false,true)
-	check(g.stage=="closed" and g.stock.Comum==prior.Comum+1 and g.stock.Raro==prior.Raro,"liquidação parcial")
+	check(g.zone=="guilda" and g.stage=="closed" and g.stock.Comum==prior.Comum+1 and g.stock.Raro==prior.Raro,"liquidação parcial")
 	var final:Dictionary=g.stock.duplicate();g.close_incursion()
 	check(g.stock==final,"crédito após fechamento repetido")
-	print("CASOS GODOT: ataque real, despawn, identidade, limite, timeout, morte sem reentrada, crédito parcial")
+	# Cais abandonado com confirmação que ainda não chegou à sede: regra #66.
+	check(enter_from_guild(false),"entrada para abandono")
+	g.stage="return";g.player_pos=g.entry;frame(Vector2.ZERO,false,true)
+	var body:Dictionary=g.enemies[0];body.hp=0
+	g.add_corpse(body,"Preservado","Comum",false)
+	g._crew_route=1;g.crew_pos=body.pos
+	for i in 90*4:g.advance_crew(DT)
+	check(g.events.size()==1,"fixture aborto criou confirmação")
+	var before:Dictionary=g.stock.duplicate()
+	var count:int=g.completed_runs
+	g.reset()
+	check(g.zone=="guilda" and g.stock==before and g.completed_runs==count and g.last_run_events.is_empty(),"abandono creditou")
+	g.close_incursion();check(g.stock==before,"abandono liquidou repetição")
+	check(enter_from_guild(true),"reentrada depois abandono")
+	g.player_hp=0;frame(Vector2.ZERO,false)
+	check(g.zone=="guilda" and g.stock==before and g.last_run_events.is_empty(),"morte antes do chefe creditou")
+	# Timeout e derrota do jogador pós-confirmação depositam apenas confirmados.
+	for by_timeout in [true,false]:
+		check(enter_from_guild(false),"entrada para fechamento")
+		g.stage="return";g.player_pos=g.entry;frame(Vector2.ZERO,false,true)
+		var dead_body:Dictionary=g.enemies[0];dead_body.hp=0
+		g.add_corpse(dead_body,"Preservado","Raro",false)
+		var next_body:Dictionary=g.enemies[1];next_body.hp=0
+		g.add_corpse(next_body,"Preservado","Incomum",false)
+		g._crew_route=1;g.crew_pos=dead_body.pos
+		for i in 90*4:g.advance_crew(DT)
+		check(g.events.size()==1,"uma confirmação antes de encerramento")
+		var saved:Dictionary=g.stock.duplicate()
+		if by_timeout:g.remaining=.001
+		else:g.player_hp=0
+		frame(Vector2.ZERO,false)
+		check(g.zone=="guilda" and g.stock.Raro==saved.Raro+1 and g.stock.Incomum==saved.Incomum and g.last_run_events.size()==1,"fechamento perdeu/duplicou confirmado")
+		g.close_incursion();check(g.stock.Raro==saved.Raro+1,"fechamento repetido alterou saldo")
+	print("CASOS GODOT: morte, timeout, entrega parcial, abandono sem depósito e reentrada")
 func run()->void:
 	g=load("res://main.tscn").instantiate()
 	root.add_child(g)
