@@ -15,7 +15,7 @@ inline constexpr int Redundancia=12;   // cada pacote repete os últimos comando
 inline constexpr int Espera=6;         // tiques sem comando antes de o herói seguir parado
 inline constexpr int FolgaMaxima=15;   // 250 ms: limite da espera pela tela do jogador
 
-struct Pacote {uint32_t instancia=0;std::vector<Comando> comandos;};
+struct Pacote {uint32_t instancia=0;std::vector<Comando> comandos;uint32_t sessao=0;};
 
 // O que a autoridade conta a um integrante. Os outros heróis vão só com o que aparece na tela.
 struct Outro {P p{},dir{};int hp=0;double swing=0,dash=0;};
@@ -52,6 +52,11 @@ public:
    if(c.seq>ultimo&&c.seq-ultimo<=uint32_t(4*Hz)&&v.fila.size()<size_t(2*Hz))v.fila.push_back(c);
   }
   return true;
+ }
+ // O personagem voltou por outra conexão: o que a anterior deixou por fazer não vale mais.
+ void volta(uint32_t personagem){
+  const int i=vaga(personagem);
+  if(i>=0)vagas[size_t(i)].fila.clear();
  }
  void avanca(){
   if(luta.encerrada())return;
@@ -116,6 +121,9 @@ private:
  std::vector<bool> falta;
 };
 
+// Como uma luta terminou para um integrante. Não é prêmio: quem integra decide o que fazer com isso.
+struct Desfecho {uint32_t instancia=0;bool venceu=false;};
+
 // Cria e guarda instâncias. Um personagem participa de no máximo uma por vez.
 class Servidor {
 public:
@@ -134,8 +142,16 @@ public:
  // e party são entidades próprias e ficam fora daqui: a vaga é só do personagem admitido.
  bool recebe(uint32_t personagem,const Pacote& p){
   const auto o=onde.find(personagem);
-  return o!=onde.end()&&o->second==p.instancia&&instancias.at(o->second).recebe(personagem,p);
+  return o!=onde.end()&&o->second==p.instancia&&p.sessao==sessao(personagem)&&instancias.at(o->second).recebe(personagem,p);
  }
+ // Chamar quando uma conexão nova do personagem foi validada. A anterior deixa de valer na hora.
+ // O número só separa o velho do novo. Não prova quem é o jogador.
+ uint32_t entra(uint32_t personagem){
+  const auto o=onde.find(personagem);
+  if(o!=onde.end())instancias.at(o->second).volta(personagem);
+  return ++sessoes[personagem];
+ }
+ uint32_t sessao(uint32_t personagem)const{const auto s=sessoes.find(personagem);return s==sessoes.end()?0:s->second;}
  // O retrato sai da luta em que o personagem está: quem pede não escolhe a instância.
  std::optional<Retrato> retrato(uint32_t personagem)const{
   const auto o=onde.find(personagem);
@@ -146,26 +162,44 @@ public:
  void encerra(uint32_t id){
   const auto i=instancias.find(id);
   if(i==instancias.end())return;
-  for(uint32_t c:i->second.integrantes())onde.erase(c);
+  const Luta& l=i->second.estado();
+  // Uma luta interrompida não tem desfecho. Uma encerrada tem um por integrante, mesmo que ele tenha caído.
+  for(uint32_t c:i->second.integrantes()){onde.erase(c);if(l.encerrada())desfechos[c][id]={id,l.venceu};}
   instancias.erase(i);
+ }
+ // Fica disponível até o personagem confirmar, para uma resposta perdida poder ser repetida.
+ std::vector<Desfecho> pendentes(uint32_t personagem)const{
+  std::vector<Desfecho> r;
+  const auto d=desfechos.find(personagem);
+  if(d!=desfechos.end())for(const auto& x:d->second)r.push_back(x.second);
+  return r;
+ }
+ // Verdadeiro só na primeira vez: é aqui que um efeito único pode acontecer.
+ bool confirma(uint32_t personagem,uint32_t instancia){
+  const auto d=desfechos.find(personagem);
+  if(d==desfechos.end()||!d->second.erase(instancia))return false;
+  if(d->second.empty())desfechos.erase(d);
+  return true;
  }
  const Instancia* instancia(uint32_t id)const{const auto i=instancias.find(id);return i==instancias.end()?nullptr:&i->second;}
 private:
  uint32_t ultima=0;
  std::map<uint32_t,Instancia> instancias;
- std::map<uint32_t,uint32_t> onde;
+ std::map<uint32_t,uint32_t> onde,sessoes;
+ std::map<uint32_t,std::map<uint32_t,Desfecho>> desfechos;
 };
 
 class Cliente {
 public:
- Cliente(uint32_t instancia,int atrasoDeTela):id(instancia),tela(uint32_t(atrasoDeTela)){}
+ Cliente(uint32_t instancia,int atrasoDeTela,uint32_t sessaoAtual=0):id(instancia),tela(uint32_t(atrasoDeTela)),sessao(sessaoAtual){}
  // Aplica o comando na hora, sem esperar a autoridade, e devolve o pacote a enviar.
  Pacote comanda(Comando c){
+  Pacote p;p.instancia=id;p.sessao=sessao;
+  if(!pronto)return p; // sem retrato não há o que mostrar nem de onde continuar a contagem
   c.seq=++seq;c.visto=mostrado.tique;
   pendentes.push_back({c,{}});
-  if(pronto&&eu.vivo())mover(eu,Dt,c);
+  if(eu.vivo())mover(eu,Dt,c);
   pendentes.back().depois=eu;
-  Pacote p;p.instancia=id;
   const size_t n=std::min(pendentes.size(),size_t(Redundancia));
   for(size_t i=pendentes.size()-n;i<pendentes.size();i++)p.comandos.push_back(pendentes[i].comando);
   return p;
@@ -175,6 +209,7 @@ public:
   fila[r.tique]=r;
   if(!pronto||r.tique>novo){
    novo=r.tique;
+   if(!pronto)seq=r.confirmado; // quem volta continua a contagem de onde a autoridade parou
    corrige(r);
    pronto=true;
   }
@@ -206,7 +241,7 @@ private:
   eu=r.eu;
   for(auto& p:pendentes){if(eu.vivo())mover(eu,Dt,p.comando);p.depois=eu;}
  }
- uint32_t id,tela,seq=0,novo=0;
+ uint32_t id,tela,sessao,seq=0,novo=0;
  bool pronto=false;
  Heroi eu;
  std::deque<Pendente> pendentes;
