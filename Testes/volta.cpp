@@ -13,25 +13,25 @@ struct Rota {int atraso=0,variacao=0,perda=0;}; // tiques, tiques e por cento
 
 // Uma conexão. Trocar de conexão não apaga o que a anterior já tinha posto no caminho.
 struct Ligacao {
- uint32_t personagem;Cliente cliente;bool aberta=true;
+ Conexao quem;Cliente cliente;bool aberta=true;
  std::multimap<uint32_t,Pacote> sobe;std::multimap<uint32_t,Retrato> desce;
- Ligacao(uint32_t p,uint32_t luta,int tela,uint32_t sessao):personagem(p),cliente(luta,tela,sessao){}
+ Ligacao(Conexao q,uint32_t luta,int tela):quem(q),cliente(luta,tela,q.sessao){}
 };
 struct Mundo {
  Servidor s;Sorte sorte;Rota rota;uint32_t agora=0;
  std::vector<std::unique_ptr<Ligacao>> ligacoes;
  Mundo(Rota r,uint32_t semente):sorte{semente},rota(r){}
  Ligacao& liga(uint32_t personagem){
-  const uint32_t sessao=s.entra(personagem);
+  const Conexao quem=s.entra(personagem);
   // A luta vem da autoridade: o cliente novo não sabe, e não escolhe, onde o personagem está.
-  const Retrato r=s.retrato(personagem).value();
-  ligacoes.push_back(std::make_unique<Ligacao>(personagem,r.instancia,rota.variacao?rota.variacao+1:0,sessao));
+  const Retrato r=s.retrato(quem).value();
+  ligacoes.push_back(std::make_unique<Ligacao>(quem,r.instancia,rota.variacao?rota.variacao+1:0));
   envia(*ligacoes.back());
   return *ligacoes.back();
  }
  bool passa(){return int(sorte()%100)>=rota.perda;}
  uint32_t chega(){return agora+uint32_t(rota.atraso)+(rota.variacao?sorte()%uint32_t(rota.variacao+1):0u);}
- void envia(Ligacao& l){if(auto r=s.retrato(l.personagem);r&&passa())l.desce.emplace(chega(),*r);}
+ void envia(Ligacao& l){if(auto r=s.retrato(l.quem);r&&passa())l.desce.emplace(chega(),*r);}
  template<class F> void tique(F decide){
   for(auto& l:ligacoes){
    if(l->aberta){
@@ -40,7 +40,7 @@ struct Mundo {
     const Pacote p=l->cliente.comanda(decide(*l));
     if(passa())l->sobe.emplace(chega(),p);
    }
-   while(!l->sobe.empty()&&l->sobe.begin()->first<=agora){s.recebe(l->personagem,l->sobe.begin()->second);l->sobe.erase(l->sobe.begin());}
+   while(!l->sobe.empty()&&l->sobe.begin()->first<=agora){s.recebe(l->quem,l->sobe.begin()->second);l->sobe.erase(l->sobe.begin());}
   }
   s.avanca();++agora;
   for(auto& l:ligacoes)if(l->aberta)envia(*l);
@@ -77,7 +77,7 @@ void volta(){
    concordam=k>=40&&(c.p-h.p).len()<1e-9&&c.hp==h.hp;
   }
   assert(concordam);
-  assert(m.s.instancia(luta)->estado().herois.size()==2&&m.s.retrato(2)->outros.size()==1); // uma presença só
+  assert(m.s.instancia(luta)->estado().herois.size()==2&&m.s.retrato(m.ligacoes[1]->quem)->outros.size()==1); // uma presença só
   ++quedas;
  }
  assert(quedas>200&&mortos>0);
@@ -87,35 +87,42 @@ void volta(){
 // A conexão antiga continua mandando: nada dela vale, nem o que já estava na fila.
 void sessaoAntiga(){
  Servidor s;const uint32_t luta=s.cria(1,{1});const auto& h=s.instancia(luta)->estado().herois[0];
- const auto pacote=[&](uint32_t sessao,uint32_t seq,int n,P mover){Pacote p;p.instancia=luta;p.sessao=sessao;for(int i=0;i<n;i++){Comando c;c.seq=seq+uint32_t(i);c.mover=mover;p.comandos.push_back(c);}return p;};
- const uint32_t a=s.entra(1);assert(a==1&&s.sessao(1)==1);
- assert(s.recebe(1,pacote(a,1,10,{1,0})));s.avanca();
+ const auto pacote=[&](uint32_t seq,int n,P mover){Pacote p;p.instancia=luta;for(int i=0;i<n;i++){Comando c;c.seq=seq+uint32_t(i);c.mover=mover;p.comandos.push_back(c);}return p;};
+ const Conexao a=s.entra(1);assert(s.recebe(a,pacote(1,10,{1,0})));s.avanca();
+ const Retrato velho=s.retrato(a).value();
  const P antes=h.p;
- const uint32_t b=s.entra(1);assert(b==a+1);
+ const Conexao b=s.entra(1);assert(b.sessao!=a.sessao&&s.atual(b)&&!s.atual(a));
+ // O pacote não tem onde declarar uma sessão: quem diz de quem ele é são os parâmetros de quem integra.
  for(int t=0;t<30;t++){
-  assert(!s.recebe(1,pacote(a,20+uint32_t(t),5,{1,0}))&&!s.recebe(1,pacote(0,20+uint32_t(t),5,{1,0}))&&!s.recebe(1,pacote(b+1,20,5,{1,0})));
+  for(Conexao c:{a,Conexao{1},Conexao{1,b.sessao+1}})assert(!s.recebe(c,pacote(20+uint32_t(t),5,{1,0}))&&!s.retrato(c));
   s.avanca();
  }
  assert(h.p.x==antes.x&&h.p.y==antes.y);
+ // Um retrato feito para a conexão anterior, entregue por engano à nova, não mexe na contagem dela.
+ for(int t=0;t<40;t++){assert(s.recebe(b,pacote(2+uint32_t(t),1,{})));s.avanca();}
+ const Conexao c=s.entra(1);Cliente k(luta,0,c.sessao);
+ k.recebe(velho);assert(k.comanda({}).comandos.empty());
+ k.recebe(s.retrato(c).value());k.recebe(velho);
+ const P p0=h.p;assert(s.recebe(c,k.comanda(anda(1,0))));s.avanca();assert(h.p.x>p0.x);
  // A entrada de um não derruba a sessão do outro nem move a luta vizinha.
- const uint32_t vizinha=s.cria(1,{2}),c=s.entra(2);s.entra(1);
- Pacote p=pacote(c,1,1,{-1,0});p.instancia=vizinha;assert(s.recebe(2,p)&&s.sessao(2)==c);
+ const uint32_t vizinha=s.cria(1,{2});const Conexao d=s.entra(2);s.entra(1);
+ Pacote p=pacote(1,1,{-1,0});p.instancia=vizinha;assert(s.recebe(d,p)&&s.atual(d));
  // Nem descarta o que um parceiro da mesma luta já tinha mandado.
  const uint32_t dupla=s.cria(1,{5,6});const auto& par=s.instancia(dupla)->estado().herois[1];const double x=par.p.x;
- p=pacote(0,1,5,{1,0});p.instancia=dupla;assert(s.recebe(6,p));s.entra(5);
+ p=pacote(1,5,{1,0});p.instancia=dupla;assert(s.recebe(6,p));s.entra(5);
  for(int t=0;t<5;t++)s.avanca();
  assert(std::abs(par.p.x-x-5*5.7*Dt)<1e-9);
  // Sem luta, entrar funciona e não cria nada.
- assert(s.entra(77)==1&&!s.retrato(77)&&s.pendentes(77).empty());
- std::puts("Sessao antiga: recusada, e a fila dela descartada");
+ const Conexao fora=s.entra(77);assert(!s.retrato(fora)&&s.pendentes(fora).empty());
+ std::puts("Sessao antiga: recusada em comando e consulta, e a fila dela descartada");
 }
 
 // O cliente novo que ainda não recebeu nada não inventa comandos.
 void semRetrato(){
  Cliente k(9,0,3);
- for(int i=0;i<50;i++){const Pacote p=k.comanda(anda(1,0));assert(p.comandos.empty()&&p.instancia==9&&p.sessao==3);}
- Servidor s;const uint32_t luta=s.cria(1,{1});Cliente j(luta,0,s.entra(1));
- j.recebe(s.retrato(1).value());assert(j.comanda({}).comandos.back().seq==1);
+ for(int i=0;i<50;i++){const Pacote p=k.comanda(anda(1,0));assert(p.comandos.empty()&&p.instancia==9);}
+ Servidor s;const uint32_t luta=s.cria(1,{1});const Conexao q=s.entra(1);Cliente j(luta,0,q.sessao);
+ j.recebe(s.retrato(q).value());assert(j.comanda({}).comandos.back().seq==1);
  std::puts("Sem retrato: nenhum comando enviado");
 }
 
@@ -129,22 +136,25 @@ Comando joga(const Retrato& r,const Heroi& eu){
 }
 void desfecho(){
  Servidor s;const uint32_t g=s.cria(1,{1,2}),outra=s.cria(1,{3}),larga=s.cria(1,{4});
- const uint32_t sessao=s.entra(1);Cliente k(g,0,sessao);
+ const Conexao um=s.entra(1);Cliente k(g,0,um.sessao);
  // O 2 caiu antes do fim e não volta a tempo. O 3 fica parado e perde.
  for(int t=0;t<60*120&&!(s.instancia(g)->estado().encerrada()&&s.instancia(outra)->estado().encerrada());t++){
-  k.recebe(s.retrato(1).value());k.atualizaTela();s.recebe(1,k.comanda(joga(k.visto(),k.heroi())));s.avanca();
+  k.recebe(s.retrato(um).value());k.atualizaTela();s.recebe(um,k.comanda(joga(k.visto(),k.heroi())));s.avanca();
  }
  assert(s.instancia(g)->estado().venceu&&s.instancia(outra)->estado().perdida());
- assert(s.pendentes(1).empty()); // antes de encerrar não há desfecho
+ assert(s.pendentes(um).empty()); // antes de encerrar não há desfecho
  s.encerra(g);s.encerra(g);s.encerra(outra);
  // Resposta perdida: perguntar de novo, mesmo por outra conexão, devolve o mesmo e único desfecho.
- int efeitos=0;
+ int efeitos=0;std::map<uint32_t,Conexao> agora;
  for(int vez=0;vez<3;vez++){
-  for(uint32_t c:{1u,2u}){s.entra(c);const auto d=s.pendentes(c);assert(d.size()==1&&d[0].instancia==g&&d[0].venceu);}
-  assert(!s.confirma(1,outra)&&!s.confirma(3,g)&&!s.confirma(99,g)); // de outra luta ou de fora
+  for(uint32_t c:{1u,2u}){const Conexao q=s.entra(c);agora.insert_or_assign(c,q);const auto d=s.pendentes(q);assert(d.size()==1&&d[0].instancia==g&&d[0].venceu);}
+  assert(!s.confirma(agora.at(1),outra)&&!s.confirma(3,g)&&!s.confirma(99,g)); // de outra luta ou de fora
  }
- for(int vez=0;vez<5;vez++)for(uint32_t c:{1u,2u})efeitos+=s.confirma(c,g);
- assert(efeitos==2&&s.pendentes(1).empty()&&s.pendentes(2).empty());
+ // A confirmação atrasada da conexão anterior não gasta o que a nova ainda precisa receber.
+ for(Conexao velha:{um,Conexao{1},Conexao{1,agora.at(1).sessao-1},Conexao{1,agora.at(1).sessao+1}})assert(!s.confirma(velha,g)&&s.pendentes(velha).empty());
+ assert(s.pendentes(agora.at(1)).size()==1);
+ for(int vez=0;vez<5;vez++)for(uint32_t c:{1u,2u})efeitos+=s.confirma(agora.at(c),g);
+ assert(efeitos==2&&s.pendentes(agora.at(1)).empty()&&s.pendentes(agora.at(2)).empty());
  assert(s.pendentes(3).size()==1&&!s.pendentes(3)[0].venceu);
  // Luta interrompida sem fim: ninguém ganhou nem perdeu.
  assert(!s.instancia(larga)||!s.instancia(larga)->estado().venceu);

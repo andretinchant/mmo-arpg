@@ -6,16 +6,17 @@
 O cliente da #26 recomeçava a contar os comandos do 1, e a autoridade ignora números já vistos. Quem fechava o jogo depois de 5 s de luta e voltava na hora ficava mais 5 s sem andar.
 
 ## Como quem integra usa
-1. Validou a conexão nova do personagem: chame `Servidor::entra(personagem)`. Ele devolve o número da sessão. A anterior deixa de valer na hora, e o que ela tinha na fila é descartado.
-2. Peça `Servidor::retrato(personagem)` **depois** de `entra`. Se houver retrato, o personagem está em uma luta, e o retrato diz qual. O jogador não escolhe a luta.
-3. Crie `Cliente(instancia, tela, sessao)` e entregue o retrato. Até recebê-lo, o cliente não envia comandos.
-4. Ao encerrar uma luta terminada, cada integrante ganha um `Desfecho`, mesmo que tenha caído. Ele fica em `pendentes` até `confirma`, que só devolve verdadeiro uma vez. Um efeito único, como gravar a conclusão, pende desse verdadeiro.
+1. Validou a conexão nova do personagem: chame `Servidor::entra(personagem)` e guarde a `Conexao` devolvida **do lado da autoridade**, junto da conexão de rede. A anterior deixa de valer na hora, e o que ela tinha na fila é descartado.
+2. Passe essa `Conexao` em toda chamada: `recebe`, `retrato`, `pendentes` e `confirma`. O pacote do cliente não declara sessão nem personagem, e nada que venha dele deve preencher esses campos.
+3. Peça `retrato` **depois** de `entra`. Se houver retrato, o personagem está em uma luta, e o retrato diz qual. O jogador não escolhe a luta.
+4. Crie `Cliente(instancia, tela, sessao)` e entregue o retrato. Até recebê-lo, o cliente não envia comandos. Ele descarta retratos feitos para outra sessão.
+5. Ao encerrar uma luta terminada, cada integrante ganha um `Desfecho`, mesmo que tenha caído. Ele fica em `pendentes` até a conexão atual chamar `confirma`, que só devolve verdadeiro uma vez. A confirmação atrasada de uma conexão antiga não gasta o resultado.
 
-O número da sessão só separa a conexão velha da nova. **Não prova quem é o jogador:** isso continua sendo da conexão validada. Quem nunca chamou `entra` está na sessão 0.
+O número da sessão separa a conexão velha da nova. Ele é previsível, não é segredo e **não prova quem é o jogador**: isso continua sendo da conexão validada. Usar só o personagem, sem sessão, vale apenas para quem nunca chamou `entra`.
 
 ## O que foi medido
 - 419 quedas simuladas em instantes diferentes, com atraso de até 9 tiques por sentido e perda de até 20%: o herói voltou a obedecer em no máximo 25 tiques (0,4 s), e cliente e autoridade terminaram iguais.
-- Doze defeitos colocados de propósito em `Rede.h` foram todos pegos por `Testes/volta.cpp`.
+- Dezoito defeitos colocados de propósito em `Rede.h` foram todos pegos por `Testes/volta.cpp`.
 
 Enquanto a pessoa está fora, o herói fica parado e pode ser atingido, como já era:
 
