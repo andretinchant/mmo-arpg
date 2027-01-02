@@ -1,10 +1,10 @@
 // Lê catalogo/fichas e escreve a página do site, os textos dela e o cabeçalho do jogo.
 //   node catalogo/gerar.mjs              escreve
 //   node catalogo/gerar.mjs --conferir   só confere se os arquivos gerados estão em dia
-//   SAIDA=pasta node catalogo/gerar.mjs --publico    só as fichas "publica", sempre fora do repositório
+//   SAIDA=pasta node catalogo/gerar.mjs --publico    só as fichas "publica", numa pasta nova ou vazia fora do repositório
 // Sem dependências. SAIDA troca a pasta de destino, e FICHAS a de origem, para os testes.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,6 +17,9 @@ if (publico) {
   const raiz = realpathSync(join(aqui, "..")), real = (p) => existsSync(p) ? realpathSync(p) : join(real(dirname(p)), basename(p));
   const destino = process.env.SAIDA && real(saida);
   if (!destino || destino === raiz || destino.startsWith(raiz + sep)) { console.error("--publico precisa de SAIDA com uma pasta fora do repositório"); process.exit(1); }
+  // Numa pasta já usada, um atalho levaria a escrita para outro lugar, e arquivos antigos sairiam junto com os públicos.
+  const ja = lstatSync(saida, { throwIfNoEntry: false });
+  if (ja && (!ja.isDirectory() || readdirSync(saida).length)) { console.error("--publico precisa de uma pasta nova ou vazia em SAIDA, sem atalhos"); process.exit(1); }
 }
 const json = (f) => JSON.parse(readFileSync(f, "utf8"));
 
@@ -125,7 +128,7 @@ for (const [nome, texto] of arquivos) {
   if (conferir) {
     // O Git pode trocar o fim de linha no Windows.
     if (!existsSync(destino) || readFileSync(destino, "utf8").replace(/\r\n/g, "\n") !== texto) { velhos++; console.error(`${nome} está desatualizado. Rode: node catalogo/gerar.mjs`); }
-  } else { mkdirSync(dirname(destino), { recursive: true }); writeFileSync(destino, texto); }
+  } else { mkdirSync(dirname(destino), { recursive: true }); writeFileSync(destino, texto, { flag: publico ? "wx" : "w" }); }
 }
 if (!velhos) console.log(`Catálogo ${versao}: ${noSite.length} fichas ${conferir ? "em dia no site e no jogo" : "escritas"}`);
 process.exit(velhos ? 1 : 0);

@@ -1,6 +1,6 @@
 // O que o gerador aceita e o que ele deixa sair. Uso, na raiz do repositório: node catalogo/testes.mjs
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,6 +51,35 @@ for (const [onde, destino] of [["sem SAIDA", undefined], ["com SAIDA na raiz", j
   const r = spawnSync(process.execPath, [join(aqui, "gerar.mjs"), "--publico"], { env, encoding: "utf8" });
   confere(`--publico recusa escrever no repositório, ${onde}`, r.status === 1 && /fora do repositório/.test(r.stderr) && readFileSync(join(aqui, "../Source/CaisAmbar/Catalogo.h"), "utf8") === antes && !existsSync(join(aqui, "../site/nova")), r.stderr);
 }
+
+// Estes casos rodam numa cópia do repositório: se a proteção falhar, quem se estraga é a cópia.
+const copia = join(temp, "copia"), ARQUIVOS = ["Source/CaisAmbar/Catalogo.h", "site/banco/index.html", "site/js/textos/fichas.js"];
+cpSync(aqui, join(copia, "catalogo"), { recursive: true });
+for (const f of ARQUIVOS) cpSync(join(aqui, "..", f), join(copia, f));
+const atalho = (alvo, onde) => { mkdirSync(dirname(onde), { recursive: true }); symlinkSync(alvo, onde, existsSync(alvo) && lstatSync(alvo).isFile() ? "file" : "junction"); };
+const arvore = (p) => lstatSync(p, { throwIfNoEntry: false })?.isFile() ? readFileSync(p, "utf8") : existsSync(p) ? readdirSync(p, { recursive: true }).sort().join("\n") : "";
+const casos = {
+  "pasta de dentro é atalho para o repositório": (d) => atalho(join(copia, "Source"), join(d, "Source")),
+  "arquivo de dentro é atalho para o do repositório": (d) => atalho(join(copia, ARQUIVOS[0]), join(d, ARQUIVOS[0])),
+  "SAIDA é atalho para uma pasta vazia": (d) => { mkdirSync(d + "-alvo"); atalho(d + "-alvo", d); },
+  "SAIDA é atalho para uma pasta que não existe": (d) => atalho(join(copia, "nova"), d),
+  "SAIDA fica dentro de um atalho quebrado": (d) => { atalho(join(copia, "nova"), d); return join(d, "dentro"); },
+  "pasta com arquivos de uma prévia anterior": (d) => { mkdirSync(join(d, "site"), { recursive: true }); writeFileSync(join(d, "site/captura.png"), "previa"); },
+  "SAIDA é um arquivo": (d) => writeFileSync(d, "x"),
+};
+const original = ARQUIVOS.map((f) => readFileSync(join(copia, f), "utf8")), copiaAntes = arvore(copia);
+let i = 0;
+for (const [caso, prepara] of Object.entries(casos)) {
+  const d = join(temp, `p${i++}`);
+  let saida;
+  try { saida = prepara(d) || d; } catch (e) { if (e.code !== "EPERM") throw e; console.log(`sem permissão para criar atalhos: "${caso}" não testado`); continue; }
+  const antes = arvore(d), r = spawnSync(process.execPath, [join(copia, "catalogo/gerar.mjs"), "--publico"], { env: { ...process.env, SAIDA: saida }, encoding: "utf8" });
+  confere(`--publico recusa: ${caso}`, r.status !== 0 && arvore(d) === antes, r.stderr);
+  confere(`e o repositório fica igual: ${caso}`, arvore(copia) === copiaAntes && ARQUIVOS.every((f, j) => readFileSync(join(copia, f), "utf8") === original[j]));
+}
+mkdirSync(join(temp, "vazia"));
+const limpo = spawnSync(process.execPath, [join(copia, "catalogo/gerar.mjs"), "--publico"], { env: { ...process.env, SAIDA: join(temp, "vazia") }, encoding: "utf8" });
+confere("--publico aceita uma pasta vazia e escreve só os três arquivos", limpo.status === 0 && readdirSync(join(temp, "vazia"), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length === 3, limpo.stderr);
 
 // O cabeçalho tem que valer em C++20 estrito com nenhuma, uma ou todas as fichas.
 const gpp = spawnSync("g++", ["--version"]).status === 0;

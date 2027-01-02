@@ -27,7 +27,7 @@ O repositório é público: não escreva aqui uma história que ainda não pode 
 ```bash
 SAIDA=/tmp/catalogo-publico node catalogo/gerar.mjs --publico
 ```
-O destino precisa ficar fora do repositório, para não trocar a versão de prévia. Saem só os três arquivos gerados, e não um site pronto: as artes de prévia em `site/imagens` e as capturas em `site/testes/capturas` não fazem parte de nenhum pacote público. Nada disto autoriza publicar.
+O destino precisa ser uma pasta nova ou vazia, fora do repositório e sem atalhos, para não trocar a versão de prévia nem levar arquivos antigos junto. Saem só os três arquivos gerados, e não um site pronto: as artes de prévia em `site/imagens` e as capturas em `site/testes/capturas` não fazem parte de nenhum pacote público. Nada disto autoriza publicar.
 
 ## Quando o jogo muda
 `Testes/catalogo.cpp` joga as regras de `Porto.h` e mede cada número das fichas. Se o dano do martelo mudar no jogo, a suíte falha com a ficha e os dois valores:
