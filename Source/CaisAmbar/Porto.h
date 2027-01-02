@@ -2,6 +2,7 @@
 #include <cmath>
 #include <algorithm>
 #include <array>
+#include "ExtracaoCais.h"
 
 namespace Porto {
 struct P {
@@ -35,7 +36,7 @@ struct Input {
  P move{};
  bool use=false,attack=false,roll=false,net=false,pull=false;
 };
-enum class Action {None,Up,Down,Locked,Take,Jump,Close,Clear};
+enum class Action {None,Up,Down,Locked,Take,Jump,Close,Clear,Dispatch};
 // Hipóteses isoladas do ensaio, não regras do mapa nem do futuro combate em rede.
 enum class Trial {Baseline,ShortPause,Line,GuardCycle};
 enum class Phase {Approach,Guard,Tell,Recover};
@@ -95,7 +96,9 @@ struct Game {
  double signal()const{return (tier==1?1.45:(tier==2||routeTrial)?1.05:.78)+(sweep?.15:0.);}
  double radius()const{return sweep?3.4:1.65;}
  void start(int level,Trial mode=Trial::Baseline){
-  *this=Game{};
+  // O saldo desta sessão local sobrevive ao reinício de uma incursão, não ao processo.
+  const auto estoqueAnterior=estoque;const auto configAnterior=extracao.config;
+  *this=Game{};estoque=estoqueAnterior;extracao.config=configAnterior;
   tier=level;
   trial=level?mode:Trial::Baseline;
   if(!tier)return;
@@ -103,12 +106,83 @@ struct Game {
   for(auto& e:enemies)e.hp=0;
   enemies[0]=Guard{{8,21},2,80,80};
  }
- void startRoute(bool experiment){start(0);routeTrial=experiment;}
+ void startRoute(bool experiment,bool enableExtraction=false){start(0);routeTrial=experiment;extracaoHabilitada=enableExtraction;}
  bool module=false,won=false,drop=false;
  std::array<Guard,7> enemies{{
   {{18,7},0,60,60},{{36,6},0,80,80},{{44,9},0,60,60},
   {{38,22},1,80,80},{{24,17},1,80,80},{{23,6},0,60,60},{{8,22},2,300,300}
  }};
+ // No cliente jogável, extração sempre habilitada no percurso; os testes do
+ // combate antigos ainda podem isolar o trajeto até o fechamento original.
+ bool extracaoHabilitada=false;
+ ExtracaoCais extracao{};
+ EstoqueLocalGuilda estoque{};
+ P postoColetor{},posColetor{},corpoDoChefe{};
+ Guard ameaca{{},2,0,0};
+ std::array<Guard*,8> alvos(){
+  return {&enemies[0],&enemies[1],&enemies[2],&enemies[3],&enemies[4],&enemies[5],&enemies[6],&ameaca};
+ }
+ void abrirExtracao(){
+  if(!extracaoHabilitada||tier||won||hp<=0||enemies.back().hp>0||extracao.fase!=FaseExtracao::Inativa)return;
+  corpoDoChefe=enemies.back().p;postoColetor={5,22};
+  // O ponto de despacho fica ao lado do cadáver, nunca sobre a interação de saída.
+  for(P delta:{P{-2.4,0},P{2.4,0},P{0,-2.4},P{0,2.4}}){
+   const P candidato=corpoDoChefe+delta;
+   if(valid(candidato,2)&&(candidato-seal).len()>2.8){postoColetor=candidato;break;}
+  }
+  posColetor=postoColetor;extracao.abrir();
+ }
+ void fecharExtracao(){
+  if(!extracao.fechar(estoque))return;
+  ameaca.hp=0;
+  if(hp>0)won=true;
+ }
+ // A ameaça usa a mesma vida, rede, empurrão, martelo e interrupção dos demais
+ // alvos; sua IA procura o coletor, não cria uma segunda mecânica de ataque.
+ void avancarExtracao(double dt){
+  if(!extracao.aberta())return;
+  if(extracao.tempoEsgotado(dt)){fecharExtracao();return;}
+  if(!extracao.trabalhando())return;
+  if(extracao.coletor==ColetorEstado::EmCaminho){
+   const P d=corpoDoChefe-posColetor;
+   if(d.len()<=.52)extracao.chegar();
+   else move(posColetor,d.unit()*std::min(d.len(),dt*extracao.config.velocidadeColetor),2);
+  }
+  if(ameaca.hp<=0){
+   extracao.respawnRestante=std::max(0.,extracao.respawnRestante-dt);
+   if(extracao.respawnRestante<=0){
+    P spawn=postoColetor;bool achou=false;
+    for(P delta:{P{4.4,0},P{-4.4,0},P{0,-4.4},P{0,4.4}}){
+     const P candidato=posColetor+delta;
+     if(valid(candidato,2)){spawn=candidato;achou=true;break;}
+    }
+    if(achou){
+     ameaca=Guard{spawn,2,extracao.config.vidaAmeaca,extracao.config.vidaAmeaca};
+     extracao.respawnRestante=extracao.config.novoRespawn;
+    }
+   }
+  }else{
+   auto decay=[dt](double& t){t=std::max(0.,t-dt);};
+   for(double* t:{&ameaca.hit,&ameaca.cool,&ameaca.stun,&ameaca.net})decay(*t);
+   const P v=posColetor-ameaca.p;
+   if(ameaca.stun<=0){
+    if(ameaca.wind>0){
+     decay(ameaca.wind);
+     if(ameaca.wind<=0){
+      if((posColetor-ameaca.aim).len()<1.55)extracao.ferir(extracao.config.danoAmeaca);
+      ameaca.cool=extracao.config.recargaAmeaca;
+     }
+    }else if(v.len()<1.65&&ameaca.cool==0){
+     ameaca.aim=posColetor;ameaca.wind=extracao.config.preparoAmeaca;
+    }else if(v.len()>1.45&&ameaca.net<=0){
+     move(ameaca.p,v.unit()*(dt*extracao.config.velocidadeAmeaca),2);
+    }
+   }
+  }
+  // Morte antes da confirmação impede concluir e não permite novo despacho.
+  if(extracao.coletor==ColetorEstado::Coletando)extracao.coletar(dt);
+  if(!extracao.trabalhando())ameaca.hp=0;
+ }
  static bool valid(P u,int f){
   for(P d: {P{.32,.32},P{-.32,.32},P{.32,-.32},P{-.32,-.32}}){
    bool ok=false;
@@ -128,10 +202,15 @@ struct Game {
   if(floor!=1&&nearPoint(west))return floor?Action::Down:(module?Action::Up:Action::Locked);
   if(floor==1&&nearPoint(coil))return module?Action::Jump:Action::Take;
   if(floor==2&&nearPoint(seal))return enemies.back().hp>0?Action::Clear:Action::Close;
+  if(floor==2&&extracao.podeDespachar()&&nearPoint(postoColetor))return Action::Dispatch;
   return Action::None;
  }
  P goal()const{
-  if(floor==2)return seal;
+  if(floor==2){
+   if(extracao.podeDespachar())return postoColetor;
+   if(extracao.trabalhando())return posColetor;
+   return seal;
+  }
   if(floor==1)return p.y<19&&p.x>33?P{40,23}:(p.x>27?P{24,23}:coil);
   if(module)return p.x>34?P{36,7}:(p.x>14?P{10,7}:west);
   return p.x<14?P{16,7}:(p.x<34?P{38,7}:east);
@@ -254,7 +333,10 @@ struct Game {
   if(e.hp<=0)clearRouteGuard();
  }
  void tick(double dt,Input in){
-  if(hp<=0||won)return;
+  if(won)return;
+  if(hp<=0){if(extracao.aberta())fecharExtracao();return;}
+  abrirExtracao();avancarExtracao(dt);
+  if(won)return;
   if(freeze>0){freeze-=dt;return;}
   auto decay=[dt](double& v){v=std::max(0.,v-dt);};
   for(double* v:{&swing,&dash,&rollCD,&netCD,&pullCD,&inv,&hurt,&wave})decay(*v);
@@ -273,7 +355,8 @@ struct Game {
   }
   if(in.use){
    Action a=action();
-   if(a==Action::Close){won=true;return;}
+   if(a==Action::Close){if(extracao.aberta())fecharExtracao();else won=true;return;}
+   if(a==Action::Dispatch)extracao.despachar();
    if(a==Action::Take){module=true;hp=100;wave=.45;}
    if(a==Action::Jump||a==Action::Up||a==Action::Down){
     drop=a==Action::Jump;
@@ -293,11 +376,11 @@ struct Game {
    else timer+=dt;
   }
   Guard* closest=nullptr;double best=9;
-  for(auto& g:enemies)if(g.floor==floor&&g.hp>0&&(g.p-p).len()<best){closest=&g;best=(g.p-p).len();}
+  for(auto* alvo:alvos()){auto& g=*alvo;if(g.floor==floor&&g.hp>0&&(g.p-p).len()<best){closest=&g;best=(g.p-p).len();}}
   if(in.net&&netCD==0&&closest){closest->net=3;netCD=4;dir=(closest->p-p).unit();}
   if(in.pull&&module&&pullCD==0){
    wave=.4;pullCD=3;
-   for(auto& g:enemies)if(g.floor==floor&&g.hp>0&&g.net>0&&(g.p-p).len()<9){
+   for(auto* alvo:alvos()){auto& g=*alvo;if(g.floor==floor&&g.hp>0&&g.net>0&&(g.p-p).len()<9){
     // A rede permanece útil. O puxão não quebra a concha nem desloca a mira comprometida;
     // se exposto, mantém o dano/movimento legados e consome a oportunidade uma vez.
     const bool own=routeGuardOwns(g);
@@ -306,19 +389,19 @@ struct Game {
      if(own)routeGuardResponse(g,55,{});else strike(g,55,{});
     }
     g.net=0;
-   }
+   }}
   }
   if(in.attack&&swing==0&&dash==0){
    swing=.38;
    if(closest&&best<3.2)dir=(closest->p-p).unit();
-   for(auto& g:enemies)if(g.floor==floor&&g.hp>0){
+   for(auto* alvo:alvos()){auto& g=*alvo;if(g.floor==floor&&g.hp>0){
     P d=g.p-p;
     if(d.len()<(g.boss()?3.3:2.7)&&d.x*dir.x+d.y*dir.y>-.2){
      if(routeGuardOwns(g)){
       if(routeGuardExposed()){routeGuardResponse(g,25,d.unit()*.55);freeze=.045;}
      }else{strike(g,25,d.unit()*.55);freeze=.045;}
     }
-   }
+   }}
   }
   for(auto& g:enemies){
    if(g.hp<=0)continue;
@@ -351,6 +434,8 @@ struct Game {
   }
   // Outro ataque pode iniciar ou o jogador pode sair do perímetro no impacto.
   if(routeTrial&&!routeGuardActive())clearRouteGuard();
+  abrirExtracao();
+  if(hp<=0&&extracao.aberta())fecharExtracao();
  }
 };
 }
