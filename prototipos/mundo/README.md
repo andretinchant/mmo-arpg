@@ -15,23 +15,27 @@ bash prototipos/mundo/executar.sh tabela   # quantas presenças cada jogador rec
 5. **Percurso.** Um corredor com alavanca, porta e fim. A autoridade confere lugar, distância e ordem.
 6. **Conclusão e volta.** Concluir marca cada integrante uma vez e não expulsa ninguém, para a janela de extração caber ali. Cada um volta quando pede.
 
-Um pedido com a mesma chave devolve o resultado que já aconteceu, sem repetir o efeito, inclusive quando foi uma recusa. Para tentar de novo, use outra chave.
+## Pedidos repetidos e atrasados
+- **Todo pedido diz sobre o que é.** Andar, abrir, concluir, desistir e voltar levam o número da execução. Convidar e sair levam o do grupo. Se o personagem já está em outro, o pedido é recusado sem efeito.
+- **A entrada leva o grupo e a versão que o líder estava vendo.** A versão muda quando alguém entra, sai ou quando uma entrada é reservada. Um pedido feito antes disso não abre outra incursão.
+- **Repetir** com a mesma chave e o mesmo pedido devolve o resultado original, sem repetir o efeito, inclusive quando foi uma recusa. A mesma chave com outro pedido é conflito. Para tentar de novo, use outra chave e a vista atual.
+- **O resultado traz o estado de agora.** `estado` diz se a execução está reservada, em curso, concluída, cancelada, vencida ou encerrada, e `dentro` diz se o personagem ainda está ligado a ela.
 
 ## Casos do ensaio
 | Caso | Simulado aqui | Falta provar com rede real |
 |---|---|---|
 | N01 cidade | presença, movimento e alcance da vista | atraso observado, dois clientes de verdade |
 | N02 máximo e solo | quatro, solo e quinto recusado, mesmo com convites a mais | o mesmo, com processos separados |
-| N03 repetição | uma incursão por pedido repetido ou chave nova | perda de pacote real |
-| N04 interrupção | todos entram ou ninguém entra | carga real de mapa |
+| N03 repetição | uma incursão por pedido repetido ou chave nova; composição trocada é recusada | perda de pacote real |
+| N04 interrupção | todos entram ou ninguém entra; desistência atrasada não derruba a reserva nova | carga real de mapa |
 | N05 avanço isolado | a porta abre só na incursão certa | obstáculo visível na tela |
 | N06 acesso indevido | ordem, alcance, número e sessão alheios recusados | conferir o que chega a cada receptor |
 | N07 volta | mesma incursão, lugar e estado; sessão antiga recusada | queda real de conexão |
 | N08 expiração | sai da incursão e do grupo em 60 s exatos | o mesmo, com relógio real |
 | N09 conclusão única | um marcador por integrante | gravação que sobreviva a reinício |
-| N10 volta e nova entrada | volta única, nova incursão começa fechada | transição de mapa |
+| N10 volta e nova entrada | volta única, nova incursão começa fechada; volta atrasada não tira da nova | transição de mapa |
 
-Além dos casos, 225 mil pedidos sorteados, com conexões velhas, chaves repetidas e números alheios, não quebraram nenhuma destas regras: um lugar por personagem, grupo até quatro, nada visto de outra incursão e um marcador por conclusão. Trinta e nove defeitos colocados de propósito em `mundo.h` foram pegos.
+Além dos casos, 225 mil pedidos sorteados, com conexões e telas velhas, chaves repetidas e números alheios, não quebraram nenhuma destas regras: um lugar por personagem, grupo até quatro, nada visto de outra incursão e um marcador por conclusão. Sessenta defeitos colocados de propósito em `mundo.h` foram pegos.
 
 ## Quanto a cidade pesa
 Presenças que cada jogador recebe por tique, numa praça de 60 m de lado e vista de 18 m:
@@ -58,7 +62,7 @@ O alcance da vista ajuda quando as pessoas se espalham e não ajuda em nada quan
 
 ## Limites
 - Não está ligado a `Source/CaisAmbar/Rede.h`. A volta à luta do PR #51 tem um número de sessão próprio. Na integração, os dois devem nascer da mesma conexão validada.
-- As chaves de pedido ficam guardadas para sempre. Um serviço real precisa de prazo de descarte.
+- As chaves de pedido e o fim de cada execução ficam guardados para sempre. Um serviço real precisa de prazo de descarte.
 - Nada sobrevive a reinício da autoridade.
 
 Para reverter, remova `prototipos/mundo/`.
