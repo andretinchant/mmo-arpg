@@ -1,0 +1,21 @@
+{
+  "id": "elevador-oeste",
+  "tipo": "lugar",
+  "divulgacao": "previa",
+  "nome": {
+    "pt": "Elevador oeste",
+    "en": "West lift"
+  },
+  "texto": {
+    "pt": "Liga o cais à eclusa. Fica sem energia até você pegar o indutor.",
+    "en": "Connects the docks to the lock. It has no power until you pick up the inductor."
+  },
+  "numeros": {
+    "viagem": 1.7
+  },
+  "ver": [
+    "cais",
+    "eclusa",
+    "indutor"
+  ]
+}

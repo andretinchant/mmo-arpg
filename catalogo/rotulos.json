@@ -1,0 +1,116 @@
+{
+  "versao": 1,
+  "tipos": {
+    "incursao": {
+      "pt": "Incursão",
+      "en": "Incursion"
+    },
+    "profissao": {
+      "pt": "Profissão",
+      "en": "Class"
+    },
+    "habilidade": {
+      "pt": "Habilidade",
+      "en": "Skill"
+    },
+    "item": {
+      "pt": "Item",
+      "en": "Item"
+    },
+    "criatura": {
+      "pt": "Criatura",
+      "en": "Creature"
+    },
+    "lugar": {
+      "pt": "Lugar",
+      "en": "Place"
+    }
+  },
+  "numeros": {
+    "vida": {
+      "pt": "Vida",
+      "en": "Health",
+      "unidade": ""
+    },
+    "velocidade": {
+      "pt": "Velocidade",
+      "en": "Speed",
+      "unidade": "m/s"
+    },
+    "dano": {
+      "pt": "Dano",
+      "en": "Damage",
+      "unidade": ""
+    },
+    "alcance": {
+      "pt": "Alcance",
+      "en": "Reach",
+      "unidade": "m"
+    },
+    "alcance-guardiao": {
+      "pt": "Alcance contra o guardião",
+      "en": "Reach against the guardian",
+      "unidade": "m"
+    },
+    "intervalo": {
+      "pt": "Intervalo entre golpes",
+      "en": "Time between strikes",
+      "unidade": "s"
+    },
+    "recarga": {
+      "pt": "Recarga",
+      "en": "Cooldown",
+      "unidade": "s"
+    },
+    "distancia": {
+      "pt": "Distância",
+      "en": "Distance",
+      "unidade": "m"
+    },
+    "protecao": {
+      "pt": "Tempo sem levar dano",
+      "en": "Time without taking damage",
+      "unidade": "s"
+    },
+    "duracao": {
+      "pt": "Duração",
+      "en": "Duration",
+      "unidade": "s"
+    },
+    "area": {
+      "pt": "Raio da área",
+      "en": "Area radius",
+      "unidade": "m"
+    },
+    "aviso": {
+      "pt": "Aviso antes do golpe",
+      "en": "Warning before the strike",
+      "unidade": "s"
+    },
+    "percepcao": {
+      "pt": "Percebe você a",
+      "en": "Notices you at",
+      "unidade": "m"
+    },
+    "altura": {
+      "pt": "Altura",
+      "en": "Height",
+      "unidade": "m"
+    },
+    "viagem": {
+      "pt": "Tempo de viagem",
+      "en": "Travel time",
+      "unidade": "s"
+    },
+    "cura": {
+      "pt": "Vida depois de pegar",
+      "en": "Health after pickup",
+      "unidade": ""
+    },
+    "inimigos": {
+      "pt": "Inimigos",
+      "en": "Enemies",
+      "unidade": ""
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "cais",
+  "tipo": "lugar",
+  "divulgacao": "previa",
+  "nome": {
+    "pt": "Cais",
+    "en": "Docks"
+  },
+  "texto": {
+    "pt": "O nível da água, onde a incursão começa. Os dois elevadores saem daqui.",
+    "en": "Water level, where the incursion begins. Both lifts leave from here."
+  },
+  "numeros": {
+    "altura": 0,
+    "inimigos": 4
+  },
+  "ver": [
+    "elevador-leste",
+    "elevador-oeste",
+    "cais-de-ambar",
+    "guerreiro-polvo"
+  ]
+}

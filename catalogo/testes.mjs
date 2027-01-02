@@ -1,0 +1,62 @@
+// O que o gerador aceita e o que ele deixa sair. Uso, na raiz do repositório: node catalogo/testes.mjs
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const aqui = dirname(fileURLToPath(import.meta.url));
+const temp = mkdtempSync(join(tmpdir(), "catalogo-"));
+let falhas = 0, feitos = 0;
+const confere = (nome, ok, detalhe = "") => { feitos++; if (!ok) { falhas++; console.log(`FALHA ${nome}  ${detalhe}`); } };
+
+let n = 0;
+// Gera em uma pasta à parte, com uma mudança nas fichas.
+function gera(muda = () => {}, args = []) {
+  const fichas = join(temp, `f${n}`), saida = join(temp, `s${n++}`);
+  cpSync(join(aqui, "fichas"), fichas, { recursive: true });
+  muda({
+    edita: (id, f) => { const p = join(fichas, id + ".json"), o = JSON.parse(readFileSync(p, "utf8")); f(o); writeFileSync(p, JSON.stringify(o)); },
+    cria: (o) => writeFileSync(join(fichas, o.id + ".json"), JSON.stringify(o)),
+  });
+  const r = spawnSync(process.execPath, [join(aqui, "gerar.mjs"), ...args], { env: { ...process.env, FICHAS: fichas, SAIDA: saida }, encoding: "utf8" });
+  const le = (f) => { try { return readFileSync(join(saida, f), "utf8"); } catch { return ""; } };
+  const site = le("site/banco/index.html") + le("site/js/textos/fichas.js"), jogo = le("Source/CaisAmbar/Catalogo.h");
+  return { ok: r.status === 0, erro: r.stderr, site, jogo, versao: jogo.match(/Versao="([^"]+)"/)?.[1] };
+}
+const nova = (x) => ({ id: "ficha-de-teste", tipo: "item", divulgacao: "previa", nome: { pt: "Nome em teste", en: "Test name" }, texto: { pt: "Texto secreto", en: "Secret text" }, numeros: {}, ver: [], ...x });
+
+const base = gera();
+confere("gera as fichas do repositório", base.ok, base.erro);
+confere("site e jogo mostram a mesma versão", base.versao && base.site.includes(`data-versao>${base.versao}<`));
+confere("o mesmo conteúdo dá a mesma versão", gera().versao === base.versao);
+
+const mudou = gera(({ edita }) => edita("martelo", (f) => { f.numeros.dano = 31; f.nome.pt = "Marreta"; }));
+confere("uma mudança na ficha chega aos dois lados", mudou.site.includes(">31<") && mudou.site.includes("Marreta") && /"martelo","dano",31,31/.test(mudou.jogo) && mudou.jogo.includes("Marreta"));
+confere("e muda a versão", mudou.versao !== base.versao);
+
+const interna = gera(({ cria }) => cria(nova({ divulgacao: "interna" })));
+confere("ficha interna não sai em nenhum arquivo", interna.ok && !/ficha-de-teste|Nome em teste|Texto secreto/.test(interna.site + interna.jogo));
+confere("nem muda a versão, que revelaria que ela existe", interna.versao === base.versao);
+const vazou = gera(({ cria, edita }) => { cria(nova({ divulgacao: "interna" })); edita("martelo", (f) => f.ver.push("ficha-de-teste")); });
+confere("ficha visível não pode apontar para uma interna", !vazou.ok && /revela a ficha interna/.test(vazou.erro), vazou.erro);
+const publico = gera(({ edita }) => edita("martelo", (f) => { f.divulgacao = "publica"; }), ["--publico"]);
+confere("--publico leva só as fichas liberadas", publico.ok && (publico.site.match(/<article /g) || []).length === 1 && !publico.site.includes('href="#engenheira"'), publico.erro);
+
+const html = gera(({ cria }) => cria(nova({ nome: { pt: '<img src=x onerror="a">', en: "a \"b\" \\ c" } })));
+confere("texto com sinais de HTML não vira marcação", html.ok && !html.site.split("window.CAIS_TEXTOS")[0].includes("<img src=x"));
+
+for (const [nome, ficha, esperado] of [
+  ["sem inglês", { nome: { pt: "a" } }, /falta nome em en/],
+  ["tipo desconhecido", { tipo: "montaria" }, /tipo desconhecido/],
+  ["número sem rótulo", { numeros: { sorte: 1 } }, /sem rótulo/],
+  ["número em texto", { numeros: { dano: "12" } }, /tem que ser um número/],
+  ["intervalo invertido", { numeros: { vida: [9, 2] } }, /tem que ser um número/],
+  ["link quebrado", { ver: ["nada"] }, /não existe/],
+  ["divulgação desconhecida", { divulgacao: "talvez" }, /divulgacao tem que ser/],
+  ["campo a mais", { raridade: 3 }, /campo desconhecido/],
+]) { const r = gera(({ cria }) => cria(nova(ficha))); confere(`recusa ficha: ${nome}`, !r.ok && esperado.test(r.erro), r.erro); }
+
+rmSync(temp, { recursive: true, force: true });
+console.log(falhas ? `Catálogo: ${falhas} falha(s)` : `Catálogo: ${feitos} verificações do gerador`);
+process.exit(falhas ? 1 : 0);

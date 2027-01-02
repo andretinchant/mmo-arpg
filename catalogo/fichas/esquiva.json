@@ -1,0 +1,21 @@
+{
+  "id": "esquiva",
+  "tipo": "habilidade",
+  "divulgacao": "previa",
+  "nome": {
+    "pt": "Esquiva",
+    "en": "Dodge"
+  },
+  "texto": {
+    "pt": "Um impulso curto na direção em que você anda. Por um instante, nenhum golpe acerta.",
+    "en": "A short burst in the direction you are moving. For a moment, no strike can land."
+  },
+  "numeros": {
+    "distancia": 3,
+    "protecao": 0.32,
+    "recarga": 1.1
+  },
+  "ver": [
+    "engenheira"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "guardiao-da-eclusa",
+  "tipo": "criatura",
+  "divulgacao": "previa",
+  "nome": {
+    "pt": "Guardião da eclusa",
+    "en": "Lock guardian"
+  },
+  "texto": {
+    "pt": "Defende o ponto mais alto do cais. Bate mais forte, em uma área maior, e continua o golpe mesmo quando é atingido.",
+    "en": "Defends the highest point of the docks. It strikes harder, over a wider area, and finishes its blow even when hit."
+  },
+  "numeros": {
+    "vida": 300,
+    "dano": 24,
+    "aviso": 0.86,
+    "area": 2.8,
+    "percepcao": 17,
+    "velocidade": 3.1
+  },
+  "ver": [
+    "eclusa",
+    "martelo"
+  ]
+}

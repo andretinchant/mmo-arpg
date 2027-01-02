@@ -1,0 +1,22 @@
+{
+  "id": "rede-do-drone",
+  "tipo": "habilidade",
+  "divulgacao": "previa",
+  "nome": {
+    "pt": "Rede do drone",
+    "en": "Drone net"
+  },
+  "texto": {
+    "pt": "O drone prende o inimigo mais próximo. Ele para de andar, mas ainda pode atacar quem chegar perto.",
+    "en": "The drone catches the nearest enemy. It stops walking, but can still attack anyone who comes close."
+  },
+  "numeros": {
+    "alcance": 9,
+    "duracao": 3,
+    "recarga": 4
+  },
+  "ver": [
+    "engenheira",
+    "puxao-magnetico"
+  ]
+}

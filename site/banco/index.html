@@ -1,0 +1,287 @@
+<!doctype html>
+<!-- Gerado por catalogo/gerar.mjs. Não edite: a página vem de catalogo/modelo.html e das fichas em catalogo/fichas. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title data-t="banco.pagina">Banco de dados • Cais de Âmbar</title>
+<meta name="description" data-t-content="banco.descricao" content="Pesquise criaturas, habilidades, itens e lugares do protótipo, com os números usados no jogo.">
+<meta name="theme-color" content="#0b2126">
+<link rel="icon" href="../imagens/marca.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../estilo.css">
+<link rel="stylesheet" href="banco.css">
+<script src="../js/inicio.js"></script>
+</head>
+<body class="banco">
+<a class="pular" href="#conteudo" data-t="pular">Pular para o conteúdo</a>
+
+<header class="topo">
+  <a class="marca" href="../index.html" data-t="marca">Incursão 01 • Cais de Âmbar</a>
+  <nav aria-label="Páginas" data-t-aria="paginas"><a href="index.html" aria-current="page" data-t="topo.banco">Banco de dados</a></nav>
+  <div class="idiomas" role="group" aria-label="Idioma" data-t-aria="idioma">
+    <button type="button" data-idioma="pt-BR" lang="pt-BR" aria-pressed="true">Português</button>
+    <button type="button" data-idioma="en" lang="en" aria-pressed="false">English</button>
+  </div>
+</header>
+
+<main id="conteudo" tabindex="-1">
+  <div class="miolo">
+    <h1 data-t="banco.titulo">Banco de dados</h1>
+    <p class="entrada" data-t="banco.texto">O que já existe no protótipo, com os mesmos números das regras do jogo. Tudo ainda pode mudar.</p>
+
+    <form class="busca" role="search">
+      <label for="busca" data-t="banco.busca">Pesquisar</label>
+      <input id="busca" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search">
+      <div class="filtros" role="group" aria-label="Filtrar por tipo" data-t-aria="banco.filtro">
+        <button type="button" data-tipo="" aria-pressed="true" data-t="banco.todos">Tudo</button>
+        <button type="button" data-tipo="incursao" aria-pressed="false" data-t="tipo.incursao">Incursão</button>
+        <button type="button" data-tipo="profissao" aria-pressed="false" data-t="tipo.profissao">Profissão</button>
+        <button type="button" data-tipo="habilidade" aria-pressed="false" data-t="tipo.habilidade">Habilidade</button>
+        <button type="button" data-tipo="item" aria-pressed="false" data-t="tipo.item">Item</button>
+        <button type="button" data-tipo="criatura" aria-pressed="false" data-t="tipo.criatura">Criatura</button>
+        <button type="button" data-tipo="lugar" aria-pressed="false" data-t="tipo.lugar">Lugar</button>
+      </div>
+    </form>
+    <p class="contagem" role="status"><span data-contagem>15</span> <span data-t="banco.contagem">fichas</span></p>
+    <p class="vazio" hidden><span data-t="banco.vazio">Nenhuma ficha com essa busca.</span> <button type="button" data-limpar data-t="banco.limpar">Limpar a busca</button></p>
+
+    <div class="fichas">
+      <article class="ficha" id="cais-de-ambar" data-tipo="incursao" tabindex="-1" aria-labelledby="n-cais-de-ambar">
+        <header>
+          <p class="tipo" data-t="tipo.incursao">Incursão</p>
+          <h2 id="n-cais-de-ambar" data-t="f.cais-de-ambar.nome">Cais de Âmbar</h2>
+        </header>
+        <div class="corpo">
+          <p data-t="f.cais-de-ambar.texto">Um cais de três alturas, em Véspera. Recupere o indutor na passarela, volte ao fronte e feche a eclusa no ponto mais alto.</p>
+          <dl class="numeros">
+          <div><dt data-t="num.inimigos">Inimigos</dt><dd data-t="f.cais-de-ambar.inimigos">7</dd></div>
+          </dl>
+          <div class="ver"><h3 data-t="banco.ver">Veja também</h3><ul><li><a href="#cais" data-t="f.cais.nome">Cais</a></li><li><a href="#passarela" data-t="f.passarela.nome">Passarela</a></li><li><a href="#eclusa" data-t="f.eclusa.nome">Eclusa</a></li><li><a href="#guerreiro-polvo" data-t="f.guerreiro-polvo.nome">Guerreiro polvo</a></li><li><a href="#guardiao-da-eclusa" data-t="f.guardiao-da-eclusa.nome">Guardião da eclusa</a></li></ul></div>
+        </div>
+      </article>
+      <article class="ficha" id="engenheira" data-tipo="profissao" tabindex="-1" aria-labelledby="n-engenheira">
+        <header>
+          <p class="tipo" data-t="tipo.profissao">Profissão</p>
+          <h2 id="n-engenheira" data-t="f.engenheira.nome">Engenheira</h2>
+        </header>
+        <div class="corpo">
+          <p data-t="f.engenheira.texto">Luta de perto com um martelo e leva um drone que lança redes. Depois de achar o indutor, puxa quem estiver preso.</p>
+          <dl class="numeros">
+          <div><dt data-t="num.vida">Vida</dt><dd data-t="f.engenheira.vida">100</dd></div>
+          <div><dt data-t="num.velocidade">Velocidade</dt><dd data-t="f.engenheira.velocidade">5,7 m/s</dd></div>
+          </dl>
+          <div class="ver"><h3 data-t="banco.ver">Veja também</h3><ul><li><a href="#martelo" data-t="f.martelo.nome">Martelo</a></li><li><a href="#esquiva" data-t="f.esquiva.nome">Esquiva</a></li><li><a href="#rede-do-drone" data-t="f.rede-do-drone.nome">Rede do drone</a></li><li><a href="#puxao-magnetico" data-t="f.puxao-magnetico.nome">Puxão magnético</a></li><li><a href="#ataque-de-queda" data-t="f.ataque-de-queda.nome">Ataque de queda</a></li></ul></div>
+        </div>
+      </article>
+      <article class="ficha" id="ataque-de-queda" data-tipo="habilidade" tabindex="-1" aria-labelledby="n-ataque-de-queda">
+        <header>
+          <p class="tipo" data-t="tipo.habilidade">Habilidade</p>
+          <h2 id="n-ataque-de-queda" data-t="f.ataque-de-queda.nome">Ataque de queda</h2>
+        </header>
+        <div class="corpo">
+          <p data-t="f.ataque-de-queda.texto">Salte da passarela, no ponto do indutor, e caia sobre o cais. A queda atinge quem estiver embaixo e serve de atalho.</p>
+          <dl class="numeros">
+          <div><dt data-t="num.dano">Dano</dt><dd data-t="f.ataque-de-queda.dano">90</dd></div>
+          <div><dt data-t="num.area">Raio da área</dt><dd data-t="f.ataque-de-queda.area">5 m</dd></div>
+          <div><dt data-t="num.distancia">Distância</dt><dd data-t="f.ataque-de-queda.distancia">6 m</dd></div>
+          </dl>
+          <div class="ver"><h3 data-t="banco.ver">Veja também</h3><ul><li><a href="#indutor" data-t="f.indutor.nome">Indutor</a></li><li><a href="#passarela" data-t="f.passarela.nome">Passarela</a></li><li><a href="#cais" data-t="f.cais.nome">Cais</a></li><li><a href="#engenheira" data-t="f.engenheira.nome">Engenheira</a></li></ul></div>
+        </div>
+      </article>
+      <article class="ficha" id="esquiva" data-tipo="habilidade" tabindex="-1" aria-labelledby="n-esquiva">
+        <header>
+          <p class="tipo" data-t="tipo.habilidade">Habilidade</p>
+          <h2 id="n-esquiva" data-t="f.esquiva.nome">Esquiva</h2>
+        </header>
+        <div class="corpo">
+          <p data-t="f.esquiva.texto">Um impulso curto na direção em que você anda. Por um instante, nenhum golpe acerta.</p>
+          <dl class="numeros">
+          <div><dt data-t="num.distancia">Distância</dt><dd data-t="f.esquiva.distancia">3 m</dd></div>
+          <div><dt data-t="num.protecao">Tempo sem levar dano</dt><dd data-t="f.esquiva.protecao">0,32 s</dd></div>
+          <div><dt data-t="num.recarga">Recarga</dt><dd data-t="f.esquiva.recarga">1,1 s</dd></div>
+          </dl>
+          <div class="ver"><h3 data-t="banco.ver">Veja também</h3><ul><li><a href="#engenheira" data-t="f.engenheira.nome">Engenheira</a></li></ul></div>
+        </div>
+      </article>
+      <article class="ficha" id="martelo" data-tipo="habilidade" tabindex="-1" aria-labelledby="n-martelo">
+        <header>
+          <p class="tipo" data-t="tipo.habilidade">Habilidade</p>
+          <h2 id="n-martelo" data-t="f.martelo.nome">Martelo</h2>
+        </header>
+        <div class="corpo">
+          <p data-t="f.martelo.texto">O golpe básico. Acerta quem estiver à sua frente e interrompe o ataque de um guerreiro polvo. O guardião não é interrompido.</p>
+          <dl class="numeros">
+          <div><dt data-t="num.dano">Dano</dt><dd data-t="f.martelo.dano">25</dd></div>
+          <div><dt data-t="num.alcance">Alcance</dt><dd data-t="f.martelo.alcance">2,7 m</dd></div>
+          <div><dt data-t="num.alcance-guardiao">Alcance contra o guardião</dt><dd data-t="f.martelo.alcance-guardiao">3,3 m</dd></div>
+          <div><dt data-t="num.intervalo">Intervalo entre golpes</dt><dd data-t="f.martelo.intervalo">0,38 s</dd></div>
+          </dl>
+          <div class="ver"><h3 data-t="banco.ver">Veja também</h3><ul><li><a href="#engenheira" data-t="f.engenheira.nome">Engenheira</a></li><li><a href="#guerreiro-polvo" data-t="f.guerreiro-polvo.nome">Guerreiro polvo</a></li><li><a href="#guardiao-da-eclusa" data-t="f.guardiao-da-eclusa.nome">Guardião da eclusa</a></li></ul></div>
+        </div>
+      </article>
+      <article class="ficha" id="puxao-magnetico" data-tipo="habilidade" tabindex="-1" aria-labelledby="n-puxao-magnetico">
+        <header>
+          <p class="tipo" data-t="tipo.habilidade">Habilidade</p>
+          <h2 id="n-puxao-magnetico" data-t="f.puxao-magnetico.nome">Puxão magnético</h2>
+        </header>
+        <div class="corpo">
+          <p data-t="f.puxao-magnetico.texto">Traz até você todos os inimigos presos na rede e causa dano em cada um. Precisa do indutor.</p>
+          <dl class="numeros">
+          <div><dt data-t="num.dano">Dano</dt><dd data-t="f.puxao-magnetico.dano">55</dd></div>
+          <div><dt data-t="num.alcance">Alcance</dt><dd data-t="f.puxao-magnetico.alcance">9 m</dd></div>
+          <div><dt data-t="num.recarga">Recarga</dt><dd data-t="f.puxao-magnetico.recarga">3 s</dd></div>
+          </dl>
+          <div class="ver"><h3 data-t="banco.ver">Veja também</h3><ul><li><a href="#rede-do-drone" data-t="f.rede-do-drone.nome">Rede do drone</a></li><li><a href="#indutor" data-t="f.indutor.nome">Indutor</a></li><li><a href="#engenheira" data-t="f.engenheira.nome">Engenheira</a></li></ul></div>
+        </div>
+      </article>
+      <article class="ficha" id="rede-do-drone" data-tipo="habilidade" tabindex="-1" aria-labelledby="n-rede-do-drone">
+        <header>
+          <p class="tipo" data-t="tipo.habilidade">Habilidade</p>
+          <h2 id="n-rede-do-drone" data-t="f.rede-do-drone.nome">Rede do drone</h2>
+        </header>
+        <div class="corpo">
+          <p data-t="f.rede-do-drone.texto">O drone prende o inimigo mais próximo. Ele para de andar, mas ainda pode atacar quem chegar perto.</p>
+          <dl class="numeros">
+          <div><dt data-t="num.alcance">Alcance</dt><dd data-t="f.rede-do-drone.alcance">9 m</dd></div>
+          <div><dt data-t="num.duracao">Duração</dt><dd data-t="f.rede-do-drone.duracao">3 s</dd></div>
+          <div><dt data-t="num.recarga">Recarga</dt><dd data-t="f.rede-do-drone.recarga">4 s</dd></div>
+          </dl>
+          <div class="ver"><h3 data-t="banco.ver">Veja também</h3><ul><li><a href="#engenheira" data-t="f.engenheira.nome">Engenheira</a></li><li><a href="#puxao-magnetico" data-t="f.puxao-magnetico.nome">Puxão magnético</a></li></ul></div>
+        </div>
+      </article>
+      <article class="ficha" id="indutor" data-tipo="item" tabindex="-1" aria-labelledby="n-indutor">
+        <header>
+          <p class="tipo" data-t="tipo.item">Item</p>
+          <h2 id="n-indutor" data-t="f.indutor.nome">Indutor</h2>
+        </header>
+        <div class="corpo">
+          <p data-t="f.indutor.texto">Módulo magnético guardado na passarela. Recupera a vida, religa o elevador oeste e libera o puxão magnético e o ataque de queda.</p>
+          <dl class="numeros">
+          <div><dt data-t="num.cura">Vida depois de pegar</dt><dd data-t="f.indutor.cura">100</dd></div>
+          </dl>
+          <div class="ver"><h3 data-t="banco.ver">Veja também</h3><ul><li><a href="#passarela" data-t="f.passarela.nome">Passarela</a></li><li><a href="#elevador-oeste" data-t="f.elevador-oeste.nome">Elevador oeste</a></li><li><a href="#puxao-magnetico" data-t="f.puxao-magnetico.nome">Puxão magnético</a></li><li><a href="#ataque-de-queda" data-t="f.ataque-de-queda.nome">Ataque de queda</a></li></ul></div>
+        </div>
+      </article>
+      <article class="ficha" id="guardiao-da-eclusa" data-tipo="criatura" tabindex="-1" aria-labelledby="n-guardiao-da-eclusa">
+        <header>
+          <p class="tipo" data-t="tipo.criatura">Criatura</p>
+          <h2 id="n-guardiao-da-eclusa" data-t="f.guardiao-da-eclusa.nome">Guardião da eclusa</h2>
+        </header>
+        <div class="corpo">
+          <p data-t="f.guardiao-da-eclusa.texto">Defende o ponto mais alto do cais. Bate mais forte, em uma área maior, e continua o golpe mesmo quando é atingido.</p>
+          <dl class="numeros">
+          <div><dt data-t="num.vida">Vida</dt><dd data-t="f.guardiao-da-eclusa.vida">300</dd></div>
+          <div><dt data-t="num.dano">Dano</dt><dd data-t="f.guardiao-da-eclusa.dano">24</dd></div>
+          <div><dt data-t="num.aviso">Aviso antes do golpe</dt><dd data-t="f.guardiao-da-eclusa.aviso">0,86 s</dd></div>
+          <div><dt data-t="num.area">Raio da área</dt><dd data-t="f.guardiao-da-eclusa.area">2,8 m</dd></div>
+          <div><dt data-t="num.percepcao">Percebe você a</dt><dd data-t="f.guardiao-da-eclusa.percepcao">17 m</dd></div>
+          <div><dt data-t="num.velocidade">Velocidade</dt><dd data-t="f.guardiao-da-eclusa.velocidade">3,1 m/s</dd></div>
+          </dl>
+          <div class="ver"><h3 data-t="banco.ver">Veja também</h3><ul><li><a href="#eclusa" data-t="f.eclusa.nome">Eclusa</a></li><li><a href="#martelo" data-t="f.martelo.nome">Martelo</a></li></ul></div>
+        </div>
+      </article>
+      <article class="ficha" id="guerreiro-polvo" data-tipo="criatura" tabindex="-1" aria-labelledby="n-guerreiro-polvo">
+        <header>
+          <p class="tipo" data-t="tipo.criatura">Criatura</p>
+          <h2 id="n-guerreiro-polvo" data-t="f.guerreiro-polvo.nome">Guerreiro polvo</h2>
+        </header>
+        <div class="corpo">
+          <p data-t="f.guerreiro-polvo.texto">Marca no chão o ponto em que vai bater e não muda mais a mira. Saia do círculo ou acerte antes para interromper.</p>
+          <dl class="numeros">
+          <div><dt data-t="num.vida">Vida</dt><dd data-t="f.guerreiro-polvo.vida">60 a 80</dd></div>
+          <div><dt data-t="num.dano">Dano</dt><dd data-t="f.guerreiro-polvo.dano">12</dd></div>
+          <div><dt data-t="num.aviso">Aviso antes do golpe</dt><dd data-t="f.guerreiro-polvo.aviso">0,65 s</dd></div>
+          <div><dt data-t="num.area">Raio da área</dt><dd data-t="f.guerreiro-polvo.area">1,55 m</dd></div>
+          <div><dt data-t="num.percepcao">Percebe você a</dt><dd data-t="f.guerreiro-polvo.percepcao">8 m</dd></div>
+          <div><dt data-t="num.velocidade">Velocidade</dt><dd data-t="f.guerreiro-polvo.velocidade">2,35 m/s</dd></div>
+          </dl>
+          <div class="ver"><h3 data-t="banco.ver">Veja também</h3><ul><li><a href="#cais" data-t="f.cais.nome">Cais</a></li><li><a href="#passarela" data-t="f.passarela.nome">Passarela</a></li><li><a href="#martelo" data-t="f.martelo.nome">Martelo</a></li></ul></div>
+        </div>
+      </article>
+      <article class="ficha" id="cais" data-tipo="lugar" tabindex="-1" aria-labelledby="n-cais">
+        <header>
+          <p class="tipo" data-t="tipo.lugar">Lugar</p>
+          <h2 id="n-cais" data-t="f.cais.nome">Cais</h2>
+        </header>
+        <div class="corpo">
+          <p data-t="f.cais.texto">O nível da água, onde a incursão começa. Os dois elevadores saem daqui.</p>
+          <dl class="numeros">
+          <div><dt data-t="num.altura">Altura</dt><dd data-t="f.cais.altura">0 m</dd></div>
+          <div><dt data-t="num.inimigos">Inimigos</dt><dd data-t="f.cais.inimigos">4</dd></div>
+          </dl>
+          <div class="ver"><h3 data-t="banco.ver">Veja também</h3><ul><li><a href="#elevador-leste" data-t="f.elevador-leste.nome">Elevador leste</a></li><li><a href="#elevador-oeste" data-t="f.elevador-oeste.nome">Elevador oeste</a></li><li><a href="#cais-de-ambar" data-t="f.cais-de-ambar.nome">Cais de Âmbar</a></li><li><a href="#guerreiro-polvo" data-t="f.guerreiro-polvo.nome">Guerreiro polvo</a></li></ul></div>
+        </div>
+      </article>
+      <article class="ficha" id="eclusa" data-tipo="lugar" tabindex="-1" aria-labelledby="n-eclusa">
+        <header>
+          <p class="tipo" data-t="tipo.lugar">Lugar</p>
+          <h2 id="n-eclusa" data-t="f.eclusa.nome">Eclusa</h2>
+        </header>
+        <div class="corpo">
+          <p data-t="f.eclusa.texto">O ponto mais alto. Derrote o guardião e feche a eclusa para encerrar a incursão.</p>
+          <dl class="numeros">
+          <div><dt data-t="num.altura">Altura</dt><dd data-t="f.eclusa.altura">12 m</dd></div>
+          <div><dt data-t="num.inimigos">Inimigos</dt><dd data-t="f.eclusa.inimigos">1</dd></div>
+          </dl>
+          <div class="ver"><h3 data-t="banco.ver">Veja também</h3><ul><li><a href="#guardiao-da-eclusa" data-t="f.guardiao-da-eclusa.nome">Guardião da eclusa</a></li><li><a href="#elevador-oeste" data-t="f.elevador-oeste.nome">Elevador oeste</a></li><li><a href="#cais-de-ambar" data-t="f.cais-de-ambar.nome">Cais de Âmbar</a></li></ul></div>
+        </div>
+      </article>
+      <article class="ficha" id="elevador-leste" data-tipo="lugar" tabindex="-1" aria-labelledby="n-elevador-leste">
+        <header>
+          <p class="tipo" data-t="tipo.lugar">Lugar</p>
+          <h2 id="n-elevador-leste" data-t="f.elevador-leste.nome">Elevador leste</h2>
+        </header>
+        <div class="corpo">
+          <p data-t="f.elevador-leste.texto">Liga o cais à passarela. Funciona desde o começo, nos dois sentidos.</p>
+          <dl class="numeros">
+          <div><dt data-t="num.viagem">Tempo de viagem</dt><dd data-t="f.elevador-leste.viagem">1,35 s</dd></div>
+          </dl>
+          <div class="ver"><h3 data-t="banco.ver">Veja também</h3><ul><li><a href="#cais" data-t="f.cais.nome">Cais</a></li><li><a href="#passarela" data-t="f.passarela.nome">Passarela</a></li></ul></div>
+        </div>
+      </article>
+      <article class="ficha" id="elevador-oeste" data-tipo="lugar" tabindex="-1" aria-labelledby="n-elevador-oeste">
+        <header>
+          <p class="tipo" data-t="tipo.lugar">Lugar</p>
+          <h2 id="n-elevador-oeste" data-t="f.elevador-oeste.nome">Elevador oeste</h2>
+        </header>
+        <div class="corpo">
+          <p data-t="f.elevador-oeste.texto">Liga o cais à eclusa. Fica sem energia até você pegar o indutor.</p>
+          <dl class="numeros">
+          <div><dt data-t="num.viagem">Tempo de viagem</dt><dd data-t="f.elevador-oeste.viagem">1,7 s</dd></div>
+          </dl>
+          <div class="ver"><h3 data-t="banco.ver">Veja também</h3><ul><li><a href="#cais" data-t="f.cais.nome">Cais</a></li><li><a href="#eclusa" data-t="f.eclusa.nome">Eclusa</a></li><li><a href="#indutor" data-t="f.indutor.nome">Indutor</a></li></ul></div>
+        </div>
+      </article>
+      <article class="ficha" id="passarela" data-tipo="lugar" tabindex="-1" aria-labelledby="n-passarela">
+        <header>
+          <p class="tipo" data-t="tipo.lugar">Lugar</p>
+          <h2 id="n-passarela" data-t="f.passarela.nome">Passarela</h2>
+        </header>
+        <div class="corpo">
+          <p data-t="f.passarela.texto">Passa por cima do cais. É aqui que está o indutor.</p>
+          <dl class="numeros">
+          <div><dt data-t="num.altura">Altura</dt><dd data-t="f.passarela.altura">6 m</dd></div>
+          <div><dt data-t="num.inimigos">Inimigos</dt><dd data-t="f.passarela.inimigos">2</dd></div>
+          </dl>
+          <div class="ver"><h3 data-t="banco.ver">Veja também</h3><ul><li><a href="#indutor" data-t="f.indutor.nome">Indutor</a></li><li><a href="#elevador-leste" data-t="f.elevador-leste.nome">Elevador leste</a></li><li><a href="#ataque-de-queda" data-t="f.ataque-de-queda.nome">Ataque de queda</a></li><li><a href="#cais-de-ambar" data-t="f.cais-de-ambar.nome">Cais de Âmbar</a></li></ul></div>
+        </div>
+      </article>
+    </div>
+  </div>
+</main>
+
+<footer class="rodape">
+  <div class="miolo">
+    <p><span data-t="banco.versao">Versão das fichas:</span> <span data-versao>1.040917bb</span></p>
+    <p><a href="../index.html" data-t="imprensa.voltar">Voltar ao cais</a></p>
+  </div>
+</footer>
+
+<script src="../js/textos/pt-BR.js"></script>
+<script src="../js/textos/en.js"></script>
+<script src="../js/textos/fichas.js"></script>
+<script src="../js/site.js"></script>
+<script src="banco.js"></script>
+</body>
+</html>

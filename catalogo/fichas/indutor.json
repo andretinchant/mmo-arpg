@@ -1,0 +1,22 @@
+{
+  "id": "indutor",
+  "tipo": "item",
+  "divulgacao": "previa",
+  "nome": {
+    "pt": "Indutor",
+    "en": "Inductor"
+  },
+  "texto": {
+    "pt": "Módulo magnético guardado na passarela. Recupera a vida, religa o elevador oeste e libera o puxão magnético e o ataque de queda.",
+    "en": "A magnetic module kept on the walkway. It restores health, powers the west lift again and unlocks the magnetic pull and the drop attack."
+  },
+  "numeros": {
+    "cura": 100
+  },
+  "ver": [
+    "passarela",
+    "elevador-oeste",
+    "puxao-magnetico",
+    "ataque-de-queda"
+  ]
+}

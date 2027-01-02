@@ -1,0 +1,23 @@
+{
+  "id": "puxao-magnetico",
+  "tipo": "habilidade",
+  "divulgacao": "previa",
+  "nome": {
+    "pt": "Puxão magnético",
+    "en": "Magnetic pull"
+  },
+  "texto": {
+    "pt": "Traz até você todos os inimigos presos na rede e causa dano em cada um. Precisa do indutor.",
+    "en": "Drags every netted enemy to you and damages each one. Requires the inductor."
+  },
+  "numeros": {
+    "dano": 55,
+    "alcance": 9,
+    "recarga": 3
+  },
+  "ver": [
+    "rede-do-drone",
+    "indutor",
+    "engenheira"
+  ]
+}
