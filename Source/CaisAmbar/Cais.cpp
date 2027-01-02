@@ -148,6 +148,7 @@ void ACaisPawn::BuildPort(){
  Diamond=Group(Root);Part(Diamond,0,{0,0,0},{38,38,38},Gold,FRotator(45,45,0));
 }
 void ACaisPawn::BuildCast(){
+ using namespace Porto;
  auto* Root=GetRootComponent();
  Hero=Group(Root);
  for(int S:{-1,1}){
@@ -171,7 +172,7 @@ void ACaisPawn::BuildCast(){
   double A=I*UE_DOUBLE_PI/12;
   Part(Pulse,0,{100*std::cos(A),100*std::sin(A),0},{5,22,8},Mint,FRotator(0,15.*I,0));
  }
- // Marcadores exclusivos do ensaio G: linha (largura física), guarda e cansaço.
+ // Marcadores dos ensaios G/H: linha (largura física), guarda e cansaço.
  LineCue=Group(Root);
  // Coordenadas locais: +X = frente; dimensões unitárias escaladas em Refresh.
  Part(LineCue,0,{50,49,0},{100,2,5},Red);
@@ -182,6 +183,17 @@ void ACaisPawn::BuildCast(){
  for(int J=0;J<8;J++)Part(ImpactCue,1,{6.25+12.5*J,0,0},{14,42.-4*J,20.-1.5*J},TEXT("DD6941"));
  GuardCue=Group(Root);
  RecoveryCue=Group(Root);
+ // Mesmos centro/raio do predicado de recorte. Segmentos de arco no piso caminhável.
+ LimitCue=Group(Root);
+ constexpr int Pieces=120;
+ for(int J=0;J<Pieces;++J){
+  const double A=J*2.*UE_DOUBLE_PI/Pieces,B=(J+1)*2.*UE_DOUBLE_PI/Pieces;
+  const P Apos=routeGuardOrigin+P{std::cos(A),std::sin(A)}*routeGuardLeash;
+  const P Bpos=routeGuardOrigin+P{std::cos(B),std::sin(B)}*routeGuardLeash;
+  const P Mid=(Apos+Bpos)*.5,D=Bpos-Apos;
+  if(Game::valid(Mid,0))Part(LimitCue,0,Loc(Mid,.10),{D.len()*100.,7,4},Mint,
+      FRotator(0,FMath::RadiansToDegrees(std::atan2(D.x,D.y)),0));
+ }
  for(int J=0;J<12;J++){
   const double A=J*UE_DOUBLE_PI/6;
   const FVector Pnt{115*std::cos(A),115*std::sin(A),0};
@@ -263,7 +275,8 @@ void ACaisPawn::Refresh(float Dt){
  ImpactCue->SetRelativeRotation(FRotator(0,FMath::RadiansToDegrees(std::atan2(G.lockedFacing.x,G.lockedFacing.y)),0));
  ImpactCue->SetRelativeScale3D(FVector(G.trialConfig.lineLength,1,1));
  GuardCue->SetRelativeLocation(Loc(Enemy.p,G.floor*6+.20));
- GuardCue->SetVisibility(TrialAlive&&G.phase==Phase::Guard,true);
+ GuardCue->SetVisibility((TrialAlive&&G.phase==Phase::Guard)||G.routeGuardProtected(),true);
+ LimitCue->SetVisibility(G.routeGuardVisible(),true);
  RecoveryCue->SetRelativeLocation(Loc(Enemy.p,G.floor*6+.20));
  RecoveryCue->SetVisibility(TrialAlive&&G.phase==Phase::Recover,true);
  FVector Target=V+FVector(0,0,65)-Cam->GetRelativeRotation().Vector()*3750;
@@ -328,7 +341,8 @@ void ACaisHUD::DrawHUD(){
  Marker(east,0,TEXT("ELEVADOR LESTE"));
  Marker(coil,1,S.module?TEXT("SALTO"):TEXT("INDUTOR"));
  Marker(seal,2,TEXT("ECLUSA"));
- if(S.routeTrial&&!S.tier&&S.enemies[0].hp>0)Marker(S.enemies[0].p,0,TEXT("POLVO DE TESTE"));
+ if(S.routeGuardVisible())Marker(S.enemies[0].p,0,
+  !S.routeGuardActive()?TEXT("POLVO PAUSADO"):S.routeGuardProtected()?TEXT("CONCHA FECHADA"):TEXT("POLVO EXPOSTO"));
  DrawRect(Ink,20*K,18*K,353*K,86*K);
  Label(TEXT("VÉSPERA   /   CAIS DE ÂMBAR"),36*K,28*K,Amber,1.15f);
  Label(FString::Printf(TEXT("ENGENHEIRA     %d / 100      +%d m"),S.hp,S.floor*6),36*K,55*K,White);
@@ -348,10 +362,13 @@ void ACaisHUD::DrawHUD(){
     case Phase::Recover:Task=TEXT("CANSADO • volte e contra-ataque");break;
    }
  }
+ if(S.routeGuardVisible()&&!S.routeGuardActive()){
+  Task=S.routeGuardInside(S.p)?TEXT("Vizinho em combate • polvo protegido"):TEXT("Entre no limite azul • polvo protegido");
+ }
  DrawRect(Ink,W-493*K,18*K,473*K,69*K);
  Label(S.tier?(S.guardCycle()?FString::Printf(TEXT("GUARDA %d    /    %.1f s    /    %d esquivas"),S.tier,S.timer,S.avoided):FString::Printf(TEXT("DUELO %d    /    %.1f s    /    %d esquivas"),S.tier,S.timer,S.avoided)):(S.routeTrial?FString(TEXT("ROTA EXPERIMENTAL / ")):FString(TEXT("INCURSÃO  01     /     ")))+FString(S.floor==2?TEXT("ECLUSA"):S.floor?TEXT("PASSARELA"):TEXT("FRENTE")),W-475*K,28*K,Teal);
  Label(Task,W-475*K,53*K,White);
- if(S.routeTrial&&!S.tier&&S.timer>0){
+ if(S.routeGuardVisible()|| (S.routeTrial&&!S.tier&&S.timer>0)){
   DrawRect(Ink,W-493*K,91*K,473*K,25*K);
   Label(FString::Printf(TEXT("ENCONTRO %.1f s / %d evitados / %d bloqueios"),S.timer,S.avoided,S.blocks),W-475*K,95*K,Dim,.86f);
  }
@@ -384,6 +401,11 @@ void ACaisHUD::DrawHUD(){
   }
   Hint=S.opening>0?FString::Printf(TEXT("Contra-ataque   %.1f s"),S.opening):S.shield>0?TEXT("Bloqueado pela concha"):TEXT("");
  }
+ // O marcador dourado sinaliza a proteção até quando o teste está pausado.
+ if(S.routeGuardVisible()&&!S.routeGuardActive()&&Hint.IsEmpty())
+  Hint=S.routeGuardInside(S.p)?TEXT("Teste pausado: resolva o outro combate"):TEXT("Fora do limite azul: teste pausado");
+ if(S.routeGuardActive()&&S.phase==Phase::Tell&&Hint.IsEmpty())
+  Hint=TEXT("Sair do limite azul cancela a estocada");
  if(!Hint.IsEmpty()){
   DrawRect(Ink,W/2-210*K,H-131*K,420*K,36*K);
   Label(Hint,W/2,H-124*K,Amber,1.12f,true);

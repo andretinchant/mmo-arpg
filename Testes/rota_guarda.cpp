@@ -108,6 +108,33 @@ void exitsAndIsolation(){
  g.start(2,Trial::GuardCycle);assert(!g.routeTrial&&g.guardCycle());g.start(0);
  assert(!g.routeTrial&&!g.tier&&!g.guardEncounter());
 }
+void cancelledCues(){
+ // Repro P2: linha de um alvo que se aproximou pode atravessar o perímetro.
+ Game g=fixture(Phase::Tell);auto& e=g.enemies[0];
+ e.p={12,7};g.p={10,7};g.lockLine(e);e.aim=g.p;
+ assert(g.routeGuardInside(g.p)&&g.routeGuardVisible()&&g.lineWarning());
+ assert(g.routeGuardProtected()&&g.lineThreat({9.2875,7}));
+ assert(!Game::routeGuardInside({9.2875,7}));
+ Input c;c.move={-1,0};g.tick(exact,c);
+ assert(std::abs(g.p.x-9.2875)<1e-8&&g.hp==100&&!g.lineWarning());
+ assert(g.routeGuardVisible()&&!g.routeGuardActive()&&g.routeGuardProtected());
+ assert(g.phase==Phase::Approach&&e.wind==0&&g.avoided==0);
+ // P2: no damage/feedback invisível ao acertar simultaneamente o vizinho.
+ g=fixture(Phase::Tell);g.enemies[5].p={18.5,7};
+ assert(g.routeGuardVisible()&&g.routeGuardInside(g.p)&&!g.routeGuardActive());
+ assert(g.routeGuardProtected()&&!g.lineWarning());
+ g.tick(exact,hit());
+ assert(g.enemies[0].hp==60&&g.enemies[5].hp==35&&g.blocks==0&&!g.shield);
+ assert(g.routeGuardProtected()&&g.routeGuardVisible());
+ g.enemies[5].hp=0;g.freeze=0;g.tick(exact,{});
+ assert(g.routeGuardActive()&&g.routeGuardProtected());
+ g.phase=Phase::Recover;g.opening=exact;
+ assert(g.routeGuardActive()&&!g.routeGuardProtected());
+ g.opening=0;assert(g.routeGuardProtected());
+ g.enemies[0].hp=0;assert(!g.routeGuardVisible()&&!g.routeGuardProtected());
+ g.startRoute(false);assert(!g.routeGuardVisible()&&!g.routeGuardProtected());
+ g.start(2,Trial::GuardCycle);assert(!g.routeGuardVisible()&&!g.routeGuardProtected());
+}
 struct Stats {int hp,kills;double seconds;};
 Stats first(bool experiment,bool read=true){
  Game g;g.startRoute(experiment);
@@ -164,7 +191,7 @@ void fullRoute(int fps,bool experiment){
 }
 }
 int main(){
- phaseAndImpact();exitsAndIsolation();
+ phaseAndImpact();exitsAndIsolation();cancelledCues();
  const auto a=first(false),b=first(true),c=first(true,false);
  std::cout<<"Primeiro polvo (sintetico): A HP "<<a.hp<<" t "<<a.seconds<<"; H HP "<<b.hp<<" t "<<b.seconds<<"; H sem esquiva HP "<<c.hp<<" t "<<c.seconds<<"\n";
  assert(b.hp==100&&c.hp<b.hp);

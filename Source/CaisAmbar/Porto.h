@@ -65,14 +65,22 @@ struct Game {
  P lockedOrigin{},lockedFacing{0,-1};
  double phaseTime=0,lineImpact=0;
  bool guardCycle()const{return tier&&trial==Trial::GuardCycle;}
+ bool routeGuardVisible()const{
+  return !tier&&routeTrial&&floor==0&&travel<=0&&hp>0&&!won&&enemies[0].hp>0;
+ }
+ static bool routeGuardInside(P where){return (where-routeGuardOrigin).len()<=routeGuardLeash;}
  bool routeGuardActive()const{
-  if(tier||!routeTrial||floor!=0||travel>0||hp<=0||won||enemies[0].hp<=0||(p-routeGuardOrigin).len()>routeGuardLeash)return false;
+  if(!routeGuardVisible()||!routeGuardInside(p))return false;
   // Não comprometer outro golpe direcional quando um encontro legado está próximo/atacando.
   for(size_t i=1;i<enemies.size();++i){
    const auto& e=enemies[i];
    if(e.floor==floor&&e.hp>0&&(e.wind>0||(p-e.p).len()<3.2))return false;
   }
   return true;
+ }
+ // A concha deve ficar visível também quando a arbitragem pausa o alvo.
+ bool routeGuardProtected()const{
+  return routeGuardVisible()&&(!routeGuardActive()||phase!=Phase::Recover||opening<=0);
  }
  bool guardEncounter()const{return guardCycle()||routeGuardActive();}
  bool lineWarning()const{return (guardEncounter()||(tier&&trial==Trial::Line&&!sweep))&&enemies[0].wind>0;}
