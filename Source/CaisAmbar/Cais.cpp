@@ -65,7 +65,7 @@ UStaticMeshComponent* ACaisPawn::Part(USceneComponent* Parent,int Kind,FVector P
     UE_LOG(LogTemp,Error,TEXT("CaisPalette swatch #%s failed: requested=%s actual=%s"),
      *Key,*Requested.ToString(),*Actual.ToString());
    }
-  }else UE_LOG(LogTemp,Error,TEXT("CaisPalette swatch #%s MID creation failed"),*Key);
+  }else{UE_LOG(LogTemp,Error,TEXT("CaisPalette swatch #%s MID creation failed"),*Key);}
  }
  if(const auto* Mat=Paint.Find(Key);Mat&&Mat->Get()){
   C->SetMaterial(0,Mat->Get());
@@ -81,8 +81,8 @@ void ACaisPawn::BeginPlay(){
   PaletteBase->GetAllVectorParameterInfo(Params,Ids);
   PaletteReady=Params.ContainsByPredicate([](const FMaterialParameterInfo& P){return P.Name==FName(TEXT("Color"));});
  }
- if(PaletteReady)UE_LOG(LogTemp,Display,TEXT("CaisPalette parent=%s vector Color verified"),*PaletteBase->GetPathName());
- else UE_LOG(LogTemp,Error,TEXT("CaisPalette tintable parent or vector Color missing; geometry will use default material"));
+ if(PaletteReady){UE_LOG(LogTemp,Display,TEXT("CaisPalette parent=%s vector Color verified"),*PaletteBase->GetPathName());}
+ else{UE_LOG(LogTemp,Error,TEXT("CaisPalette tintable parent or vector Color missing; geometry will use default material"));}
  SetActorLocationAndRotation(FVector::ZeroVector,FRotator::ZeroRotator);
  auto* Sun=GetWorld()->SpawnActor<ADirectionalLight>();
  auto* Key=CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent());
@@ -93,8 +93,8 @@ void ACaisPawn::BeginPlay(){
  Rim->SetMobility(EComponentMobility::Movable);Rim->SetCastShadows(false);
  Rim->SetIntensity(2.8f);Rim->SetLightColor(FLinearColor(.42f,.78f,1.f));Fill->SetActorRotation(FRotator(-32,145,0));
  BuildPort();BuildCast();Refresh(0);
- if(PaletteDefaulted==0)UE_LOG(LogTemp,Display,TEXT("CaisPalette applied=%d defaulted=%d swatches=%d"),PaletteApplied,PaletteDefaulted,Paint.Num());
- else UE_LOG(LogTemp,Error,TEXT("CaisPalette applied=%d defaulted=%d swatches=%d; check material setup"),PaletteApplied,PaletteDefaulted,Paint.Num());
+ if(PaletteDefaulted==0){UE_LOG(LogTemp,Display,TEXT("CaisPalette applied=%d defaulted=%d swatches=%d"),PaletteApplied,PaletteDefaulted,Paint.Num());}
+ else{UE_LOG(LogTemp,Error,TEXT("CaisPalette applied=%d defaulted=%d swatches=%d; check material setup"),PaletteApplied,PaletteDefaulted,Paint.Num());}
 }
 void ACaisPawn::BuildPort(){
  using namespace Porto;
