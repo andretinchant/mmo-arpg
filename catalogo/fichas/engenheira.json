@@ -1,0 +1,24 @@
+{
+  "id": "engenheira",
+  "tipo": "profissao",
+  "divulgacao": "previa",
+  "nome": {
+    "pt": "Engenheira",
+    "en": "Engineer"
+  },
+  "texto": {
+    "pt": "Luta de perto com um martelo e leva um drone que lança redes. Depois de achar o indutor, puxa quem estiver preso.",
+    "en": "Fights up close with a hammer and brings a drone that throws nets. Once she finds the inductor, she pulls in anything caught."
+  },
+  "numeros": {
+    "vida": 100,
+    "velocidade": 5.7
+  },
+  "ver": [
+    "martelo",
+    "esquiva",
+    "rede-do-drone",
+    "puxao-magnetico",
+    "ataque-de-queda"
+  ]
+}

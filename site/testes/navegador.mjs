@@ -47,7 +47,7 @@ async function abrir(rota, { largura = 1440, altura = 900, locale = "pt-BR", mov
   return p;
 }
 
-for (const [nome, rota] of [["inicio", "index.html"], ["imprensa", "press/index.html"]])
+for (const [nome, rota] of [["inicio", "index.html"], ["imprensa", "press/index.html"], ["banco", "banco/index.html"]])
   for (const largura of [360, 768, 1440])
     for (const [locale, codigo] of [["pt-BR", "pt"], ["en-US", "en"]]) {
       const p = await abrir(rota, { largura, altura: largura < 500 ? 740 : 900, locale });
@@ -56,7 +56,7 @@ for (const [nome, rota] of [["inicio", "index.html"], ["imprensa", "press/index.
       const sobra = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       confere(`${r}: sem rolagem lateral`, sobra <= 0, `${sobra}px`);
       confere(`${r}: idioma do navegador`, (await p.evaluate(() => document.documentElement.lang)).startsWith(codigo));
-      const pequenos = await p.$$eval("a:not(.pular), button", (es) => es.filter((e) => e.getBoundingClientRect().height < 24).map((e) => e.textContent));
+      const pequenos = await p.$$eval("a:not(.pular), button", (es) => es.filter((e) => e.checkVisibility() && e.getBoundingClientRect().height < 24).map((e) => e.textContent));
       confere(`${r}: alvos de toque com 24 px ou mais`, !pequenos.length, pequenos.join(", "));
       if (axe) {
         await p.evaluate(axe);
@@ -113,6 +113,40 @@ for (const [nome, rota] of [["inicio", "index.html"], ["imprensa", "press/index.
     confere(`?lang=${pedido} continua na volta ao início`, (await p.textContent("h1")) === inicio);
     await p.context().close();
   }
+}
+{ // Banco de dados
+  const p = await abrir("banco/index.html");
+  const visiveis = () => p.$$eval(".ficha:not([hidden])", (es) => es.map((e) => e.id));
+  const contagem = async () => (await p.textContent(".contagem")).trim();
+  const total = (await visiveis()).length;
+  confere("banco: começa com todas as fichas", total > 10 && (await contagem()) === `${total} fichas`, await contagem());
+  await p.fill("#busca", "GUARDIAO");
+  confere("banco: busca sem acento nem maiúscula", (await visiveis()).includes("guardiao-da-eclusa") && !(await visiveis()).includes("esquiva"), (await visiveis()).join(" "));
+  await p.fill("#busca", "drone net");
+  confere("banco: acha pelo nome em inglês na versão em português, e conta no singular ou plural", (await visiveis()).includes("rede-do-drone") && (await contagem()).startsWith(String((await visiveis()).length)));
+  await p.fill("#busca", "engenheira luta perto");
+  confere("banco: uma ficha só fica no singular", (await contagem()) === "1 ficha", await contagem());
+  await p.fill("#busca", "zzz");
+  confere("banco: busca sem resultado oferece limpar", await p.isVisible(".vazio") && (await contagem()) === "0 fichas");
+  await p.click("[data-limpar]");
+  confere("banco: limpar devolve tudo e o foco ao campo", (await visiveis()).length === total && await p.evaluate(() => document.activeElement.id === "busca"));
+  await p.focus('[data-tipo="criatura"]'); await p.keyboard.press("Enter");
+  confere("banco: filtro por tipo pelo teclado", (await p.$$eval(".ficha:not([hidden])", (es) => es.every((e) => e.dataset.tipo === "criatura"))) && p.url().includes("tipo=criatura"));
+  await p.click('#guerreiro-polvo .ver a[href="#martelo"]');
+  await p.waitForFunction(() => document.activeElement.id === "martelo");
+  confere("banco: link para ficha escondida pelo filtro mostra a ficha", (await visiveis()).includes("martelo") && Math.abs(await p.$eval("#martelo", (e) => e.getBoundingClientRect().top)) < 60);
+  await p.click('[data-idioma="en"]');
+  confere("banco: troca de idioma nas fichas e nos números", (await p.textContent("#martelo h2")) === "Hammer" && (await p.textContent('#engenheira [data-t="f.engenheira.velocidade"]')) === "5.7 m/s" && (await contagem()).endsWith("entries"));
+  const resto = await p.evaluate(() => [...document.querySelectorAll("[data-t]")].filter((e) => /[ãõçêô]/i.test(e.textContent)).map((e) => e.dataset.t));
+  confere("banco: não sobra português na versão em inglês", !resto.length, resto.join(", "));
+  await p.goto(base + "banco/index.html?q=rede&tipo=habilidade&lang=pt");
+  confere("banco: endereço com busca e tipo abre igual", (await p.inputValue("#busca")) === "rede" && (await p.getAttribute('[data-tipo="habilidade"]', "aria-pressed")) === "true" && (await visiveis()).includes("rede-do-drone"));
+  await p.goto(base + "banco/index.html?tipo=lugar#indutor"); await p.waitForFunction(() => document.activeElement.id === "indutor");
+  confere("banco: endereço de uma ficha vence o filtro", (await visiveis()).includes("indutor"));
+  await p.context().close();
+  const s = await abrir("banco/index.html", { js: false });
+  confere("banco sem JS: todas as fichas legíveis, sem busca morta", (await s.$$(".ficha")).length === total && !(await s.isVisible("#busca")) && !(await s.isVisible(".contagem")) && !(await s.isVisible(".vazio")));
+  await s.context().close();
 }
 { // Steam
   let p = await abrir("index.html");

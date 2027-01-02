@@ -1,0 +1,23 @@
+{
+  "id": "cais-de-ambar",
+  "tipo": "incursao",
+  "divulgacao": "previa",
+  "nome": {
+    "pt": "Cais de Âmbar",
+    "en": "Amber Docks"
+  },
+  "texto": {
+    "pt": "Um cais de três alturas, em Véspera. Recupere o indutor na passarela, volte ao fronte e feche a eclusa no ponto mais alto.",
+    "en": "A dock on three levels, in Véspera. Recover the inductor on the walkway, return to the front line and close the lock at the highest point."
+  },
+  "numeros": {
+    "inimigos": 7
+  },
+  "ver": [
+    "cais",
+    "passarela",
+    "eclusa",
+    "guerreiro-polvo",
+    "guardiao-da-eclusa"
+  ]
+}

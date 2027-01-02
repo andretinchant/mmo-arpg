@@ -1,0 +1,20 @@
+{
+  "id": "elevador-leste",
+  "tipo": "lugar",
+  "divulgacao": "previa",
+  "nome": {
+    "pt": "Elevador leste",
+    "en": "East lift"
+  },
+  "texto": {
+    "pt": "Liga o cais à passarela. Funciona desde o começo, nos dois sentidos.",
+    "en": "Connects the docks to the walkway. It works from the start, both ways."
+  },
+  "numeros": {
+    "viagem": 1.35
+  },
+  "ver": [
+    "cais",
+    "passarela"
+  ]
+}
