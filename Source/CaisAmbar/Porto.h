@@ -25,6 +25,9 @@ inline constexpr Rect decks[]={
  {0,10,16,28,2}
 };
 inline constexpr P east{41,14},west{7,11.8},coil{23.5,7},seal{8,25};
+// A entrada e a saída voluntária ocupam zonas distintas, sem disputar E.
+inline constexpr P entradaEquipe{.8,5},foraEntrada{-1.6,5},retornoFrente{6,5};
+enum class RotaColetor { Entrada, BaixoLeste, Passarela, BaixoOeste, Eclusa, Fim };
 struct Guard {
  P p;
  int floor,hp,full;
@@ -117,63 +120,114 @@ struct Game {
  bool extracaoHabilitada=false;
  ExtracaoCais extracao{};
  EstoqueLocalGuilda estoque{};
- P postoColetor{},posColetor{},corpoDoChefe{};
+ P posColetor=foraEntrada;
+ int pisoColetor=0,destColetor=0;
+ double alturaColetor=0,viagemColetor=0,duracaoColetor=0;
+ bool quedaColetor=false;
+ RotaColetor rotaColetor=RotaColetor::Entrada,proximaRotaColetor=RotaColetor::Entrada;
  Guard ameaca{{},2,0,0};
  std::array<Guard*,8> alvos(){
   return {&enemies[0],&enemies[1],&enemies[2],&enemies[3],&enemies[4],&enemies[5],&enemies[6],&ameaca};
  }
  static constexpr double raioInteracao=2.;
- static constexpr P postoAlternativo{5,22};
- static bool postoDespachoSeguro(P candidato){
-  // No piso 2, o elevador oeste e a eclusa competem pela mesma tecla E.
-  // Separar os círculos completos de interação, não apenas seus centros.
-  constexpr double separacao=2*raioInteracao+.1;
-  return valid(candidato,2)&&(candidato-west).len()>separacao&&(candidato-seal).len()>separacao;
+ void registrarCorpos(){
+  if(!extracaoHabilitada||tier)return;
+  for(int id=0;id<int(enemies.size());++id)if(enemies[id].hp<=0)extracao.derrota(id);
  }
  void abrirExtracao(){
   if(!extracaoHabilitada||tier||won||hp<=0||enemies.back().hp>0||extracao.fase!=FaseExtracao::Inativa)return;
-  corpoDoChefe=enemies.back().p;
-  // Primeiro tentar um posto próximo ao corpo, inclusive opções diagonais e
-  // distâncias maiores quando ele cair ao lado de um elevador, saída ou borda.
-  postoColetor=postoAlternativo;
-  bool achou=false;
-  for(double distancia:{2.4,3.4,4.8}){
-   for(P dirPosto:{P{-1,0},P{1,0},P{0,-1},P{0,1},P{-1,-1},P{1,-1},P{-1,1},P{1,1}}){
-    const P candidato=corpoDoChefe+dirPosto.unit()*distancia;
-    if(postoDespachoSeguro(candidato)){postoColetor=candidato;achou=true;break;}
-   }
-   if(achou)break;
-  }
-  // O fallback fixo também obedece ao mesmo predicado, verificado no teste.
-  posColetor=postoColetor;extracao.abrir();
+  registrarCorpos();extracao.prepararRetorno();posColetor=foraEntrada;
  }
  void fecharExtracao(){
   if(!extracao.fechar(estoque))return;
-  ameaca.hp=0;
+  ameaca.hp=0;viagemColetor=0;
   if(hp>0)won=true;
  }
- // A ameaça usa a mesma vida, rede, empurrão, martelo e interrupção dos demais
- // alvos; sua IA procura o coletor, não cria uma segunda mecânica de ataque.
+ // Os decks de baixo são conectados pelo corredor y=7 e os de cima pela
+ // passarela y=23. Ambos os spines são caminháveis em toda a extensão.
+ // Usar o mesmo move/valid do jogador, sem saltar entre cadáveres.
+ static P proximoPasso(P de,P para,int f){
+  if(f==2)return para;
+  const double spine=f==0?7.:23.;
+  if(std::abs(de.x-para.x)<.28)return para;
+  if(std::abs(de.y-spine)>.28)return {de.x,spine};
+  return {para.x,spine};
+ }
+ bool moverColetor(P alvo,double dt){
+  if((alvo-posColetor).len()<=.16)return true;
+  P d=proximoPasso(posColetor,alvo,pisoColetor)-posColetor;
+  move(posColetor,d.unit()*std::min(d.len(),dt*extracao.config.velocidadeColetor),pisoColetor);
+  return (alvo-posColetor).len()<=.16;
+ }
+ void embarcarColetor(P ponto,int destino,bool queda,RotaColetor seguinte){
+  // Somente embarque na plataforma/indutor dentro do alcance de chegada.
+  posColetor=ponto;destColetor=destino;quedaColetor=queda;proximaRotaColetor=seguinte;
+  viagemColetor=duracaoColetor=queda?.48:(1+.35*std::abs(destino-pisoColetor));
+  // Não há ataques entre pisos. Uma ameaça já viva deixa de existir
+  // quando a equipe embarca, não vira cadáver ou recompensa.
+  ameaca.hp=0;extracao.respawnRestante=extracao.config.primeiroRespawn;
+ }
+ void avancarCaminhoColetor(double dt){
+  if(viagemColetor>0){
+   viagemColetor=std::max(0.,viagemColetor-dt);
+   const double a=1-viagemColetor/duracaoColetor;
+   alturaColetor=6*(pisoColetor+(destColetor-pisoColetor)*(quedaColetor?a*a:a*a*(3-2*a)));
+   if(viagemColetor==0){pisoColetor=destColetor;rotaColetor=proximaRotaColetor;quedaColetor=false;}
+   return;
+  }
+  if(rotaColetor==RotaColetor::Entrada){
+   // O sushiman começa do lado de fora da porta e atravessa seu limiar.
+   posColetor.x=std::min(entradaEquipe.x,posColetor.x+dt*extracao.config.velocidadeColetor);
+   if(posColetor.x>=entradaEquipe.x)rotaColetor=RotaColetor::BaixoLeste;
+   return;
+  }
+  // Neste piso, coletar somente cadáveres efetivamente derrotados, ainda
+  // não esgotados. A identidade é o slot original, jamais o respawn.
+  if(extracao.alvo<0){
+   int id=-1;double melhor=1e6;
+   for(int i=0;i<int(enemies.size());++i)if(extracao.elegivel(i)&&enemies[i].floor==pisoColetor){
+    const double d=(enemies[i].p-posColetor).len();
+    if(d<melhor){id=i;melhor=d;}
+   }
+   if(id>=0)extracao.reservar(id);
+  }
+  if(extracao.alvo>=0){
+   if(extracao.coletor==ColetorEstado::EmCaminho&&moverColetor(enemies[extracao.alvo].p,dt))extracao.chegar();
+   return;
+  }
+  // Percorrer a ligação inteira mesmo quando não há corpos naquele piso.
+  switch(rotaColetor){
+   case RotaColetor::BaixoLeste:
+    if(moverColetor(east,dt))embarcarColetor(east,1,false,RotaColetor::Passarela);
+    break;
+   case RotaColetor::Passarela:
+    if(moverColetor(coil,dt))embarcarColetor(coil,0,true,RotaColetor::BaixoOeste);
+    break;
+   case RotaColetor::BaixoOeste:
+    if(moverColetor(west,dt))embarcarColetor(west,2,false,RotaColetor::Eclusa);
+    break;
+   case RotaColetor::Eclusa:
+    if(moverColetor(seal,dt)){rotaColetor=RotaColetor::Fim;extracao.terminarCaminho();}
+    break;
+   default:break;
+  }
+ }
  void avancarExtracao(double dt){
   if(!extracao.aberta())return;
   if(extracao.tempoEsgotado(dt)){fecharExtracao();return;}
   if(!extracao.trabalhando())return;
-  if(extracao.coletor==ColetorEstado::EmCaminho){
-   const P d=corpoDoChefe-posColetor;
-   if(d.len()<=.52)extracao.chegar();
-   else move(posColetor,d.unit()*std::min(d.len(),dt*extracao.config.velocidadeColetor),2);
-  }
+  registrarCorpos();avancarCaminhoColetor(dt);
+  if(viagemColetor>0||rotaColetor==RotaColetor::Entrada||!extracao.trabalhando())return;
+  if(ameaca.hp>0&&ameaca.floor!=pisoColetor)ameaca.hp=0;
   if(ameaca.hp<=0){
    extracao.respawnRestante=std::max(0.,extracao.respawnRestante-dt);
    if(extracao.respawnRestante<=0){
-    P spawn=postoColetor;bool achou=false;
     for(P delta:{P{4.4,0},P{-4.4,0},P{0,-4.4},P{0,4.4}}){
-     const P candidato=posColetor+delta;
-     if(valid(candidato,2)){spawn=candidato;achou=true;break;}
-    }
-    if(achou){
-     ameaca=Guard{spawn,2,extracao.config.vidaAmeaca,extracao.config.vidaAmeaca};
-     extracao.respawnRestante=extracao.config.novoRespawn;
+     const P spawn=posColetor+delta;
+     if(valid(spawn,pisoColetor)){
+      ameaca=Guard{spawn,pisoColetor,extracao.config.vidaAmeaca,extracao.config.vidaAmeaca};
+      extracao.respawnRestante=extracao.config.novoRespawn;break;
+     }
     }
    }
   }else{
@@ -190,11 +244,14 @@ struct Game {
     }else if(v.len()<1.65&&ameaca.cool==0){
      ameaca.aim=posColetor;ameaca.wind=extracao.config.preparoAmeaca;
     }else if(v.len()>1.45&&ameaca.net<=0){
-     move(ameaca.p,v.unit()*(dt*extracao.config.velocidadeAmeaca),2);
+     // A mesma rota caminhável permite o respawn acompanhar os corredores.
+     P d=proximoPasso(ameaca.p,posColetor,pisoColetor)-ameaca.p;
+     // Na proximidade não é necessário desviar pelo spine.
+     if(v.len()<3.0&&valid(ameaca.p+v.unit()*.20,pisoColetor))d=v;
+     move(ameaca.p,d.unit()*std::min(d.len(),dt*extracao.config.velocidadeAmeaca),pisoColetor);
     }
    }
   }
-  // Morte antes da confirmação impede concluir e não permite novo despacho.
   if(extracao.coletor==ColetorEstado::Coletando)extracao.coletar(dt);
   if(!extracao.trabalhando())ameaca.hp=0;
  }
@@ -216,16 +273,32 @@ struct Game {
   if(floor!=2&&nearPoint(east))return floor?Action::Down:Action::Up;
   if(floor!=1&&nearPoint(west))return floor?Action::Down:(module?Action::Up:Action::Locked);
   if(floor==1&&nearPoint(coil))return module?Action::Jump:Action::Take;
-  if(floor==2&&nearPoint(seal))return enemies.back().hp>0?Action::Clear:Action::Close;
-  if(floor==2&&extracao.podeDespachar()&&nearPoint(postoColetor))return Action::Dispatch;
+  if(floor==0&&extracao.podeDespachar()&&nearPoint(entradaEquipe))return Action::Dispatch;
+  if(floor==0&&(extracao.retornando()||extracao.aberta())&&nearPoint(retornoFrente))return Action::Close;
+  if(floor==2&&nearPoint(seal)){
+   if(enemies.back().hp>0)return Action::Clear;
+   if(!extracaoHabilitada||extracao.aberta())return Action::Close;
+  }
   return Action::None;
  }
  P goal()const{
-  if(floor==2){
-   if(extracao.podeDespachar())return postoColetor;
-   if(extracao.trabalhando())return posColetor;
-   return seal;
+  if(extracao.retornando()){
+   if(floor==2)return west;
+   if(floor==1)return proximoPasso(p,east,1);
+   return proximoPasso(p,entradaEquipe,0);
   }
+  if(extracao.aberta()){
+   if(extracao.trabalhando()){
+    if(floor==pisoColetor)return proximoPasso(p,posColetor, floor);
+    if(floor==2)return west;
+    if(floor==1)return proximoPasso(p,coil,1);
+    return proximoPasso(p,pisoColetor==1?east:west,0);
+   }
+   if(floor==2)return seal;
+   if(floor==1)return proximoPasso(p,coil,1);
+   return proximoPasso(p,retornoFrente,0);
+  }
+  if(floor==2)return seal;
   if(floor==1)return p.y<19&&p.x>33?P{40,23}:(p.x>27?P{24,23}:coil);
   if(module)return p.x>34?P{36,7}:(p.x>14?P{10,7}:west);
   return p.x<14?P{16,7}:(p.x<34?P{38,7}:east);
@@ -349,7 +422,7 @@ struct Game {
  }
  void tick(double dt,Input in){
   if(won)return;
-  if(hp<=0){if(extracao.aberta())fecharExtracao();return;}
+  if(hp<=0){if(extracao.aberta()||extracao.retornando())fecharExtracao();return;}
   abrirExtracao();avancarExtracao(dt);
   if(won)return;
   if(freeze>0){freeze-=dt;return;}
@@ -370,7 +443,7 @@ struct Game {
   }
   if(in.use){
    Action a=action();
-   if(a==Action::Close){if(extracao.aberta())fecharExtracao();else won=true;return;}
+   if(a==Action::Close){if(extracao.aberta()||extracao.retornando())fecharExtracao();else won=true;return;}
    if(a==Action::Dispatch)extracao.despachar();
    if(a==Action::Take){module=true;hp=100;wave=.45;}
    if(a==Action::Jump||a==Action::Up||a==Action::Down){
@@ -449,8 +522,8 @@ struct Game {
   }
   // Outro ataque pode iniciar ou o jogador pode sair do perímetro no impacto.
   if(routeTrial&&!routeGuardActive())clearRouteGuard();
-  abrirExtracao();
-  if(hp<=0&&extracao.aberta())fecharExtracao();
+  registrarCorpos();abrirExtracao();
+  if(hp<=0&&(extracao.aberta()||extracao.retornando()))fecharExtracao();
  }
 };
 }
