@@ -66,13 +66,13 @@ public:
   const auto i=ligacoes.find(ligacao);
   if(i==ligacoes.end()||!i->second.conexao)return std::nullopt;
   const auto r=servidor.retrato(*i->second.conexao);
-  return r?std::optional(escreve(*r)):std::nullopt;
+  return r?std::optional(entrega(i->second.feita.selo,escreve(*r))):std::nullopt;
  }
  // Repetir até que sejam confirmados.
  std::vector<Bytes> desfechos(uint32_t ligacao)const{
   std::vector<Bytes> r;
   const auto i=ligacoes.find(ligacao);
-  if(i!=ligacoes.end()&&i->second.conexao)for(const Desfecho& d:servidor.pendentes(*i->second.conexao))r.push_back(escreve(Fim{i->second.conexao->sessao,d}));
+  if(i!=ligacoes.end()&&i->second.conexao)for(const Desfecho& d:servidor.pendentes(*i->second.conexao))r.push_back(entrega(i->second.feita.selo,escreve(Fim{i->second.conexao->sessao,d})));
   return r;
  }
  // Um tique da porta. Devolve as ligações a fechar, por não terem se apresentado a tempo.
@@ -93,17 +93,17 @@ private:
   // Repetir a mesma apresentação devolve o mesmo aceite. Mudar de ideia na mesma ligação, não.
   if(l.conexao)return a==l.feita?Saida{aceite(l),false,0,{}}:falta(ligacao,l,{});
   uint32_t personagem=0;
-  for(const auto& [q,c]:bilhetes)if(c.bilhete==a.bilhete&&q==a.personagem&&tique<c.ate)personagem=q;
+  for(const auto& [q,c]:bilhetes)if(c.bilhete==a.bilhete&&q==a.selo.personagem&&tique<c.ate)personagem=q;
   // Os números de sessão podem ter acabado. Por isso a ligação atual só cai depois de haver uma nova.
   const auto nova=personagem?servidor.entra(personagem):std::nullopt;
-  if(!nova)return falta(ligacao,l,escreveRecusa());
+  if(!nova)return falta(ligacao,l,entrega(a.selo,escreveRecusa()));
   l.conexao=nova;l.feita=a;
   const uint32_t antiga=presente(personagem);
   if(antiga)esquece(antiga);
   quem[personagem]=ligacao;
   return {aceite(l),false,antiga,{}};
  }
- static Bytes aceite(const Ligacao& l){return escreve(Aceite{l.feita.desafio,l.conexao->personagem,l.conexao->sessao});}
+ static Bytes aceite(const Ligacao& l){return entrega(l.feita.selo,escreve(Aceite{l.conexao->sessao}));}
  Saida falta(uint32_t ligacao,Ligacao& l,Bytes resposta){
   const bool fim=++l.faltas>=MaxFaltas;
   if(fim)esquece(ligacao);
@@ -123,47 +123,61 @@ private:
  std::map<uint32_t,uint32_t> quem;
 };
 
-// Lado do cliente, um por conexão. Só acredita em um retrato depois do aceite que responde ao seu desafio, para o
-// personagem que ele espera.
+// Lado do cliente, um por programa aberto. É a única fonte do que a tela mostra, e só guarda a tentativa atual:
+// - começar outra apaga tudo antes de qualquer mensagem, então entre uma e outra não há o que mostrar;
+// - o número da tentativa só sobe e volta em tudo o que a autoridade manda. Ele é conferido antes de ler o resto.
+// Por isso nada de uma tentativa anterior entra na atual, nem por um instante, e isso não depende do sorteio.
 class Visitante {
 public:
- Visitante(uint32_t personagem,const Bilhete& b,uint64_t desafio,int atrasoDeTela):eu{b,personagem,desafio},tela(atrasoDeTela){}
- Bytes apresenta()const{return escreve(eu);} // pode repetir enquanto não houver aceite
+ // tentativasGastas: para continuar a conta de antes, se quem integra a guardar, e para testar o limite.
+ Visitante(uint32_t personagem,int atrasoDeTela,uint32_t tentativasGastas=0):eu(personagem),tela(atrasoDeTela),ultima(tentativasGastas){}
+ // Uma conexão nova. Falso, sem mudar nada, com dado inválido ou se os números de tentativa acabaram.
+ bool recomeca(const Bilhete& b,uint64_t desafio){
+  if(ultima==UINT32_MAX||!eu||!desafio||b==Bilhete{})return false;
+  agora=Tentativa{};
+  agora.pedido={b,{++ultima,eu,desafio}};
+  return true;
+ }
+ // O que enviar ao abrir a conexão. Pode repetir enquanto não houver aceite. Vazio antes da primeira tentativa.
+ Bytes apresenta()const{return agora.pedido.selo.valido()?escreve(agora.pedido):Bytes{};}
  // Falso quando a mensagem foi ignorada.
  bool chega(const uint8_t* dados,size_t tamanho){
+  const auto selo=leEntrega(dados,tamanho);
+  if(!selo||*selo!=agora.pedido.selo)return false;
+  dados+=TamanhoEntrega;tamanho-=TamanhoEntrega;
   const auto t=tipo(dados,tamanho);
-  if(t==Tipo::Aceite){
-   const auto a=leAceite(dados,tamanho);
-   // Se o sorteio repetir um desafio, o aceite de uma tentativa anterior pode chegar antes. As sessões só sobem,
-   // então a maior é a atual, e o que veio com a menor é descartado.
-   if(!a||a->desafio!=eu.desafio||a->personagem!=eu.personagem||(aceito&&a->sessao<=aceito->sessao))return false;
-   aceito=a;luta=0;cliente.reset();desfechos.clear();return true;
+  if(!agora.aceite){
+   if(t==Tipo::Aceite)agora.aceite=leAceite(dados,tamanho);
+   else if(t==Tipo::Recusa&&tamanho==2)return ++agora.recusas,true;
+   return agora.aceite.has_value();
   }
-  if(!aceito)return t==Tipo::Recusa&&tamanho==2&&(recusas++,true);
   if(t==Tipo::Retrato){
    const auto r=leRetrato(dados,tamanho);
    // Luta zero não existe. Sem esta recusa, o primeiro retrato não criaria o cliente que vai recebê-lo.
-   if(!r||!r->instancia||r->sessao!=aceito->sessao||r->instancia<luta)return false;
-   if(!cliente||r->instancia>luta){luta=r->instancia;cliente.emplace(luta,tela,aceito->sessao);} // uma luta nova, na mesma conexão
-   cliente->recebe(*r);return true;
+   if(!r||!r->instancia||r->sessao!=agora.aceite->sessao||r->instancia<agora.luta)return false;
+   if(r->instancia>agora.luta){agora.luta=r->instancia;agora.cliente.emplace(agora.luta,tela,r->sessao);} // uma luta nova, na mesma conexão
+   agora.cliente->recebe(*r);return true;
   }
-  if(t==Tipo::Desfecho)if(const auto f=leFim(dados,tamanho);f&&f->sessao==aceito->sessao){desfechos[f->desfecho.instancia]=f->desfecho;return true;}
+  if(t==Tipo::Desfecho)if(const auto f=leFim(dados,tamanho);f&&f->sessao==agora.aceite->sessao){agora.desfechos[f->desfecho.instancia]=f->desfecho;return true;}
   return false;
  }
- // Vazio enquanto não houver aceite e luta.
+ // Vazio enquanto não houver aceite e luta nesta tentativa.
  std::optional<Bytes> comanda(const Comando& c){
-  if(!cliente)return std::nullopt;
-  cliente->atualizaTela();
-  return escreve(cliente->comanda(c));
+  if(!agora.cliente)return std::nullopt;
+  agora.cliente->atualizaTela();
+  return escreve(agora.cliente->comanda(c));
  }
- const Cliente* jogo()const{return cliente?&*cliente:nullptr;}
- std::optional<Aceite> aceito;
- std::map<uint32_t,Desfecho> desfechos; // mostrar e responder com escreveConfirma
- int recusas=0;
+ // O que a tela pode mostrar. Tudo é da tentativa atual.
+ const Cliente* jogo()const{return agora.cliente?&*agora.cliente:nullptr;}
+ const std::optional<Aceite>& aceito()const{return agora.aceite;}
+ const std::map<uint32_t,Desfecho>& desfechos()const{return agora.desfechos;} // responder com escreveConfirma
+ int recusas()const{return agora.recusas;}
+ const Selo& selo()const{return agora.pedido.selo;}
 private:
- Apresentacao eu;
+ struct Tentativa {Apresentacao pedido;std::optional<Aceite> aceite;uint32_t luta=0;std::optional<Cliente> cliente;std::map<uint32_t,Desfecho> desfechos;int recusas=0;};
+ uint32_t eu;
  int tela;
- uint32_t luta=0;
- std::optional<Cliente> cliente;
+ uint32_t ultima;
+ Tentativa agora;
 };
 }

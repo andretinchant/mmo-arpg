@@ -10,14 +10,20 @@ namespace Mensagem {
 using namespace Rede;
 using Bytes=std::vector<uint8_t>;
 inline constexpr uint8_t Versao=1;
-enum class Tipo:uint8_t {Comandos=1,Retrato=2,Apresentacao=3,Aceite=4,Recusa=5,Desfecho=6,Confirma=7};
+enum class Tipo:uint8_t {Comandos=1,Retrato=2,Apresentacao=3,Aceite=4,Recusa=5,Desfecho=6,Confirma=7,Entrega=8};
 
 // Credencial da prova, sorteada por quem integra. Não é login, não é sessão e nunca vai para log.
 using Bilhete=std::array<uint8_t,16>;
-// O cliente se apresenta com o bilhete, o personagem que espera e um desafio, sorteado a cada conexão. Dizer o
-// personagem não dá direito a ele: quem decide é o bilhete, e a diferença é recusada. O aceite devolve os dois.
-struct Apresentacao {Bilhete bilhete{};uint32_t personagem=0;uint64_t desafio=0;bool operator==(const Apresentacao&)const=default;};
-struct Aceite {uint64_t desafio=0;uint32_t personagem=0,sessao=0;};
+// De qual tentativa de entrada se fala. O cliente conta as próprias tentativas, diz o personagem que espera e sorteia
+// um desafio. Tudo o que a autoridade manda volta com o selo da tentativa a que responde. Dizer o personagem não dá
+// direito a ele: quem decide é o bilhete, e a diferença é recusada.
+struct Selo {
+ uint32_t tentativa=0,personagem=0;uint64_t desafio=0;
+ bool operator==(const Selo&)const=default;
+ bool valido()const{return tentativa&&personagem&&desafio;}
+};
+struct Apresentacao {Bilhete bilhete{};Selo selo;bool operator==(const Apresentacao&)const=default;};
+struct Aceite {uint32_t sessao=0;};
 // O desfecho de uma luta, com a sessão a quem foi contado, como no retrato.
 struct Fim {uint32_t sessao=0;Desfecho desfecho;};
 
@@ -108,21 +114,34 @@ inline std::optional<Retrato> leRetrato(const uint8_t* dados,size_t tamanho){
 
 // Para escolher quem lê. Não garante que o resto esteja certo.
 inline std::optional<Tipo> tipo(const uint8_t* dados,size_t tamanho){
- if(tamanho<2||dados[0]!=Versao||dados[1]<uint8_t(Tipo::Comandos)||dados[1]>uint8_t(Tipo::Confirma))return std::nullopt;
+ if(tamanho<2||dados[0]!=Versao||dados[1]<uint8_t(Tipo::Comandos)||dados[1]>uint8_t(Tipo::Entrega))return std::nullopt;
  return Tipo(dados[1]);
 }
-inline Bytes escreve(const Apresentacao& a){Escritor e(Tipo::Apresentacao);for(uint8_t x:a.bilhete)e.u8(x);e.u32(a.personagem);e.u64(a.desafio);return e.b;}
+inline void escreve(Escritor& e,const Selo& s){e.u32(s.tentativa);e.u32(s.personagem);e.u64(s.desafio);}
+inline Selo leSelo(Leitor& l){Selo s;s.tentativa=l.u32();s.personagem=l.u32();s.desafio=l.u64();l.exige(s.valido());return s;}
+inline Bytes escreve(const Apresentacao& a){Escritor e(Tipo::Apresentacao);for(uint8_t x:a.bilhete)e.u8(x);escreve(e,a.selo);return e.b;}
 inline std::optional<Apresentacao> leApresentacao(const uint8_t* dados,size_t tamanho){
  Leitor l(dados,tamanho,Tipo::Apresentacao);
  Apresentacao a;for(uint8_t& x:a.bilhete)x=l.u8();
- a.personagem=l.u32();a.desafio=l.u64();l.exige(a.personagem!=0&&a.desafio!=0);
+ a.selo=leSelo(l);
  if(!l.fim())return std::nullopt;
  return a;
 }
-inline Bytes escreve(const Aceite& a){Escritor e(Tipo::Aceite);e.u64(a.desafio);e.u32(a.personagem);e.u32(a.sessao);return e.b;}
+// O envelope de tudo o que vai da autoridade ao cliente. O selo vem antes do conteúdo, para ser conferido antes dele.
+inline constexpr size_t TamanhoEntrega=18;
+inline Bytes entrega(const Selo& s,const Bytes& conteudo){Escritor e(Tipo::Entrega);escreve(e,s);e.b.insert(e.b.end(),conteudo.begin(),conteudo.end());return e.b;}
+// O conteúdo começa em TamanhoEntrega e é lido à parte.
+inline std::optional<Selo> leEntrega(const uint8_t* dados,size_t tamanho){
+ if(tamanho<=TamanhoEntrega)return std::nullopt;
+ Leitor l(dados,TamanhoEntrega,Tipo::Entrega);
+ const Selo s=leSelo(l);
+ if(!l.fim())return std::nullopt;
+ return s;
+}
+inline Bytes escreve(const Aceite& a){Escritor e(Tipo::Aceite);e.u32(a.sessao);return e.b;}
 inline std::optional<Aceite> leAceite(const uint8_t* dados,size_t tamanho){
  Leitor l(dados,tamanho,Tipo::Aceite);
- Aceite a;a.desafio=l.u64();a.personagem=l.u32();a.sessao=l.u32();l.exige(a.desafio!=0&&a.personagem!=0&&a.sessao!=0);
+ Aceite a;a.sessao=l.u32();l.exige(a.sessao!=0);
  if(!l.fim())return std::nullopt;
  return a;
 }
