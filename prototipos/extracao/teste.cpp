@@ -73,7 +73,16 @@ int main(){
  assert(estado(l,"veio-1")==EstadoRecurso::Esgotado&&ver(l).estoque.empty());
  assert(pedir(l,"recoleta",reserva(A,"veio-1","a-mina2")).codigo==Codigo::Esgotado);
  assert(pedir(l,"entrega-cruzada",entrega(A2,r.despacho)).codigo==Codigo::OutraInstancia);
- assert(pedir(l,"entrega",entrega(A,r.despacho),a2).codigo==Codigo::Ok);
+ // Repro da revisão: enum desconhecido não vira entrega nem ocupa uma chave válida.
+ auto bad=entrega(A,r.despacho);bad.acao=static_cast<Acao>(99);
+ auto inv=pedir(l,"entrega",bad,a2);assert(inv.codigo==Codigo::AcaoInvalida&&!inv.repetido);
+ assert(pedir(l,"mina",bad,a1).codigo==Codigo::AcaoInvalida); // antes de procurar chave já registrada
+ auto antes=ver(l);assert(antes.estoque.empty()&&antes.entregas.empty());
+ assert(antes.despachos.at(r.despacho).estado==EstadoDespacho::Extraido);
+ assert(antes.instancia.recursos.at("veio-1").estado==EstadoRecurso::Esgotado);
+ assert(antes.trabalhadores.at("a-mina").ocupado==r.despacho);
+ auto valido=pedir(l,"entrega",entrega(A,r.despacho),a2);
+ assert(valido.codigo==Codigo::Ok&&!valido.repetido); // chave não foi consumida pela ação inválida
  assert(pedir(l,"entrega",entrega(A,r.despacho)).repetido);
  assert(pedir(l,"entrega-nova",entrega(A,r.despacho)).codigo==Codigo::JaEntregue);
  assert(l.concluir(A,r.despacho).codigo==Codigo::JaExtraido);
