@@ -44,4 +44,3 @@ int main(){
  assert(g.enemies[0].hp==hp&&g.p.x==p.x&&g.p.y==p.y&&g.timer==time);
  std::cout<<"Poses visuais H/G/A, concha, impacto, cadáver e reinicio OK\n";
 }
-

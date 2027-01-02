@@ -40,4 +40,3 @@ inline Stride stride(bool moving,bool rolling,double clock){
  return {wave*24.,-wave*24.,3.*std::abs(wave)};
 }
 }
-

@@ -185,4 +185,3 @@ void ACaisPawn::RefreshFirstOctopusVisual(bool Visible){
  CorpseCue->SetVisibility(pose.corpse&&Visible,true);
  CorpseCue->SetRelativeLocation(VisualAt(G.enemies[0].p,G.enemies[0].floor*6.+.03));
 }
-
